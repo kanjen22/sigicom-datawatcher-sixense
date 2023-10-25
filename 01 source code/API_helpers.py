@@ -9,6 +9,7 @@ import pathlib as pt
 import matplotlib.pyplot as plt
 import openpyxl as op
 from pandas import ExcelWriter
+import shutil
 
 # ---------- log in credential ------------
 user = 'user'
@@ -142,16 +143,31 @@ def export_data(SN, data, last_t_dict):
 
         f_t = datetime.now().strftime("%Y-%m-%dT%H_%M_%S")
         f_name = f"{SN}_{f_t}.txt"
-        f_folder = f"C:\\DATA\\Noise_Vibration\\Sigicom\\data_watcher\\{SN}\\"
-        f_path = f_folder + f_name
+        f_folder = f"C:\\DATA\\Noise_Vibration\\Sigicom\\data_watcher\\{SN}\\" # tmp folder to store data
+        f_path = f_folder + 'tmp\\' + f_name
         # create folder is not exist
-        pt.Path(f_folder).mkdir(parents=True, exist_ok=True)
+        pt.Path(f_folder + 'tmp\\').mkdir(parents=True, exist_ok=True)
         # write txt file
         with open(f_path, "w") as f:
             f.writelines(data_ln)
+        f.close()
+        # move file from tmp folder to export folder
+        moveFile(f_folder + 'tmp\\', f_folder, f_name)
         print(f'data is exported.\n')
     except Exception as e:
         print('error in export_data', e)
+
+        
+def moveFile(src_folder, dst_folder, file_name):
+    src_path = f"{src_folder}/{file_name}"
+    dst_path = f"{dst_folder}/{file_name}"
+    try:
+        shutil.move(src_path, dst_path) # Move the file
+        print(f"File '{file_name}' moved successfully from {src_folder} to {dst_folder}")
+    except FileNotFoundError:
+        print(f"File '{file_name}' not found in {src_folder}")
+    except Exception as e:
+        print(f"Error: {e}")
 
 
 def listProjects(data) -> None:
