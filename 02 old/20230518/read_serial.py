@@ -1,0 +1,20 @@
+def read_serial(file_path):
+    ip_address, port_no, sensor_IDs = None, None, []
+    try:
+        # Open the file for reading
+        with open(file_path, 'r') as f:
+            # Loop through each line in the file
+            for line in f:
+                line = line.replace('\n', '')
+                if not line or line[0] == '#':
+                    continue
+                # IP Address
+                if 'IP Address' in line:
+                    ip_address = line.split(":")[1].strip()
+                elif 'Port Number' in line:
+                    port_no = line.split(":")[1].strip()
+                else:
+                    sensor_IDs.append(line)
+    except:
+        raise Exception('failed to read serial.txt')
+    return ip_address, port_no, sensor_IDs

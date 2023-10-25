@@ -1,0 +1,252 @@
+import pandas as pd
+import pytz
+import requests
+import json
+import time
+from datetime import datetime
+import re
+import pathlib as pt
+import matplotlib.pyplot as plt
+import openpyxl as op
+from pandas import ExcelWriter
+
+# ---------- log in credential ------------
+user = 'user'
+token = '7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b'
+header = {'Accept': 'application/json', 'Content-Type': 'application/json'}
+
+'''
+dt: datetime object
+tz1, tz2: timezone code string
+'''
+def convert_datetime_timezone(dt, tz1, tz2):
+    tz1 = pytz.timezone(tz1)
+    tz2 = pytz.timezone(tz2)
+    dt = tz1.localize(dt)
+    dt = dt.astimezone(tz2)
+    return dt
+
+
+def trans_data(data):
+    try:
+        data = data.decode('utf-8')
+        data = re.findall(r'{\\"rule\S+}}', data)[0]
+        data = re.sub('\\\\', '', data)
+        data = json.loads(data)
+        return data
+    except Exception as e:
+        print(e)
+        print('This is not a valid data message.\n')
+
+
+def generate_search_url(SN, start_time, end_time):
+    data = {'datetime_from': start_time.strftime("%Y-%m-%d %H:%M"), 'datetime_to': end_time.strftime("%Y-%m-%d %H:%M")}
+    # convert all keys values to string type
+    data = json.dumps(data, default=str)
+    response = requests.post('https://soldataus.infralogin.com/api/v1/sensor/{}/search'.format(SN),
+                             data=data, headers=header,
+                             auth=('user', token))
+    if response.status_code == 200:
+        search_url = response.json()['self_url']
+    else:
+        print('Error from API no data or invalid time period')
+        search_url = False
+    return search_url
+
+
+def check_search_state(search_url):
+    response = requests.get('https://soldataus.infralogin.com' + search_url, headers=header,
+                            auth=('user', token))
+    state = response.json()['state']
+    return state
+
+
+def search_data(search_url):
+    res = requests.get(f'https://soldataus.infralogin.com{search_url}/data', headers=header, auth=('user', token))
+    data = res.json()
+    return data
+
+
+'''
+return list of data dict: [{key: value (data)}]
+of the given time frame
+'''
+
+
+def json_to_list(js, key):
+    rows = []
+    SN = js['meta']['devices'][0]['serial']
+    for data in js[key]:
+        data_row = data[str(SN)][key]
+        time = data['datetime']
+        for row in data_row:
+            row['datetime'] = time
+            row['SN'] = SN
+            rows.append(row)
+    return rows
+
+
+def get_data(SN, sdt, edt, Type='intervals'):
+    search_url = generate_search_url(SN, sdt, edt)
+
+    if not search_url == False:
+        for i in range(100):
+            state = check_search_state(search_url)
+            print(state)
+            if state == 'finished':
+                break
+            time.sleep(3)
+
+        value = search_data(search_url)
+        data = json_to_list(value, Type)
+    else:
+        data = False
+    return data
+
+
+def get_battv(SN):
+    res = requests.get('https://soldataus.infralogin.com/api/v1/logger', headers=header, auth=('user', token))
+    data = res.json()
+    for sensor in data:
+        serial = sensor['serial']
+        if str(serial) == SN:
+            batt_time_1, batt_v_1 = list(sensor['battery_voltage'][0].items())[-1]
+            batt_time_2, batt_v_2 = list(sensor['battery_voltage'][1].items())[-1]
+            if int(batt_time_1) >= int(batt_time_2):
+                batt_v_time = int(batt_time_1)
+                batt_v = round(batt_v_1, 2)
+            else:
+                batt_v_time = int(batt_time_2)
+                batt_v = round(batt_v_2, 2)
+            batt_v_time = datetime.fromtimestamp(batt_v_time).strftime("%d/%m/%Y %H:%M:%S")
+
+            batt_l_time, batt_level = list(sensor['battery_level'][0].items())[-1]
+            batt_l_time = datetime.fromtimestamp(int(batt_l_time)).strftime("%d/%m/%Y %H:%M:%S")
+    return batt_v_time, batt_v, batt_l_time, batt_level
+
+
+def export_data(SN, data, last_t_dict):
+    try:
+        data_ln = []
+        for item in data:
+            if datetime.strptime(item['datetime'], '%Y-%m-%d %H:%M:%S') > last_t_dict[str(SN)]:
+                data_ln.append(
+                    str(item['SN']) + '_' + 'inter' + '_' + item['label'] + '\t' + datetime.strptime(item['datetime'],
+                                                                                                     '%Y-%m-%d %H:%M:%S').strftime(
+                        "%d/%m/%Y %H:%M:%S") + '\t' + item['value'] + '\t' + '0\n')
+            else:
+                print('hum weird')
+        batt_v_time, batt_v, batt_l_time, batt_level = get_battv(SN)
+        data_ln.append(str(SN) + '_' + 'bat_V' + '\t' + batt_v_time + '\t' + str(batt_v) + '\t' + '0\n')
+        data_ln.append(str(SN) + '_' + 'bat_level' + '\t' + batt_l_time + '\t' + str(batt_level) + '\t' + '0\n')
+
+        f_t = datetime.now().strftime("%Y-%m-%dT%H_%M_%S")
+        f_name = f"{SN}_{f_t}.txt"
+        f_folder = f"C:\\DATA\\Noise_Vibration\\Sigicom\\data_watcher\\{SN}\\"
+        f_path = f_folder + f_name
+        # create folder is not exist
+        pt.Path(f_folder).mkdir(parents=True, exist_ok=True)
+        # write txt file
+        with open(f_path, "w") as f:
+            f.writelines(data_ln)
+        print(f'data is exported.\n')
+    except Exception as e:
+        print('error in export_data', e)
+
+
+def listProjects(data) -> None:
+    # print all available projects for user
+    project_df = pd.DataFrame({
+        'ProjectName': [data[i].name for i in data.keys()],
+        'ProjectID': list(data.keys())})
+    # project_df = project_df.sort_values(by=['ProjectName'])
+    # project_df.insert(0, 'ProjectNo.', np.linspace(1, len(project_df), len(project_df)).astype(int), True)
+    print('\n========= Project List ===========')
+    print(project_df.to_string(columns=['ProjectName', 'ProjectID'], index=False))
+
+
+def listSensors(sensors_dic) -> None:
+    # print all available projects for user
+    sensor_df = pd.DataFrame({
+        'SensorName': [sensors_dic[i].name for i in sensors_dic.keys()],
+        'SensorID': list(sensors_dic.keys())})
+    # project_df = project_df.sort_values(by=['ProjectName'])
+    # project_df.insert(0, 'ProjectNo.', np.linspace(1, len(project_df), len(project_df)).astype(int), True)
+    print(f'\n========= Sensor list ===========')
+    print(sensor_df.to_string(columns=['SensorName', 'SensorID'], index=False))
+
+
+def plot_data(SN, ID_tz, sdt, edt, Type='intervals'):
+    data_rows = get_data(SN, sdt, edt, Type)
+    # separate V, L, T, R
+    plot_data = {
+        'V': {'ts': [], 'values': []},
+        'L': {'ts': [], 'values': []},
+        'T': {'ts': [], 'values': []},
+        'R': {'ts': [], 'values': []}
+    }
+
+    for data in data_rows:
+        ts, vals = datetime.strptime(data['datetime'], "%Y-%m-%d %H:%M:%S"), data['value']
+        ts = convert_datetime_timezone(ts, 'America/Los_Angeles', ID_tz)
+        ts = ts.strftime("%Y-%m-%d %H:%M:%S")
+        plot_data[data['label']]['ts'].append(ts)
+        plot_data[data['label']]['values'].append(float(vals))
+
+    # get battery data
+    # batt_v_time, batt_v, batt_l_time, batt_level = get_battv(SN)
+    # plot graph
+    fig = plt.figure(figsize=[15, 6])
+    plt.title('Vibration Data, Sensor SN: %s' % SN)
+    for dr, data in plot_data.items():
+        plt.plot(data['ts'], data['values'], label=dr)
+    plt.legend()
+    plt.xlabel('Time')
+    plt.ylabel('Vibration (in/s)')
+    plt.xticks(rotation=45)
+    plt.grid(True)
+    fig.tight_layout()
+    plt.show()
+
+    return [data for data in plot_data]
+
+
+def export_historical_data(sensor_IDs, sdt, edt, Type='intervals'):
+    cur_time = datetime.now().strftime("%Y%m%d%H%M%S")
+    w = ExcelWriter(f'{cur_time}.xlsx')
+    for ID in sensor_IDs:
+        # get data
+        data_rows = get_data(ID, sdt, edt, Type)
+        V = {'ts': [], 'values': []}
+        L = {'ts': [], 'values': []}
+        T = {'ts': [], 'values': []}
+        R = {'ts': [], 'values': []}
+        for data in data_rows:
+            ts, vals = data['datetime'], data['value']
+            if data['label'] == 'V':
+                V['ts'].append(ts)
+                V['values'].append(vals)
+            elif data['label'] == 'L':
+                L['ts'].append(ts)
+                L['values'].append(vals)
+            elif data['label'] == 'T':
+                T['ts'].append(ts)
+                T['values'].append(vals)
+            elif data['label'] == 'R':
+                R['ts'].append(ts)
+                R['values'].append(vals)
+        data = {
+            'V dt': V['ts'],
+            'V vals': V['values'],
+            'L dt': L['ts'],
+            'L vals': L['values'],
+            'T dt': T['ts'],
+            'T vals': T['values'],
+            'R dt': R['ts'],
+            'R vals': R['values'],
+        }
+        df = pd.DataFrame(data)
+        # write to this spreadsheet
+        df.to_excel(w, sheet_name=ID)
+    # save file
+    w.save()
