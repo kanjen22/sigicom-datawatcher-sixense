@@ -1,0 +1,12 @@
+# Ignore files and directories starting with a dot
+.*
+
+# Ignore the __pycache__ directory
+__pycache__/
+
+# Ignore compiled Python files
+*.pyc
+*.pyo
+
+# Ignore log files
+*.log
