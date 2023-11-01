@@ -13,8 +13,10 @@ def read_serial(file_path):
                     ip_address = line.split(":")[1].strip()
                 elif 'Port Number' in line:
                     port_no = line.split(":")[1].strip()
+                elif 'Output Path' in line:
+                    output_path = line.split(":")[1].strip()
                 else:
                     sensor_IDs.append(line)
     except:
         raise Exception('failed to read serial.txt')
-    return ip_address, port_no, sensor_IDs
+    return ip_address, port_no, output_path, sensor_IDs

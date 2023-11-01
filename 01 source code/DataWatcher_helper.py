@@ -28,7 +28,7 @@ def handle_user_input():
             break
 
 
-def dataWatcher(external_IP, port_No, sensor_IDs) -> None:
+def dataWatcher(external_IP, port_No, output_path, sensor_IDs) -> None:
     # update url to API server
     uploadURL(external_IP, port_No, sensor_IDs)
 
@@ -76,7 +76,7 @@ def dataWatcher(external_IP, port_No, sensor_IDs) -> None:
                         # skip sensors that are not in the sensor_IDs list
                         if str(SN) in sensor_IDs:
                             data = get_data(SN, st_str, et_str)
-                            export_data(SN, data, last_t_dict)
+                            export_data(SN, data, last_t_dict, output_path)
                             last_t_dict[str(SN)] = et
                 except Exception as e:
                     print(e)

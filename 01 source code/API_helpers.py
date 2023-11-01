@@ -126,7 +126,7 @@ def get_battv(SN):
     return batt_v_time, batt_v, batt_l_time, batt_level
 
 
-def export_data(SN, data, last_t_dict):
+def export_data(SN, data, last_t_dict, output_path):
     try:
         data_ln = []
         for item in data:
@@ -143,7 +143,7 @@ def export_data(SN, data, last_t_dict):
 
         f_t = datetime.now().strftime("%Y-%m-%dT%H_%M_%S")
         f_name = f"{SN}_{f_t}.txt"
-        f_folder = f"C:\\DATA\\Noise_Vibration\\Sigicom\\data_watcher\\{SN}\\" # tmp folder to store data
+        f_folder = f"{output_path}\\{SN}\\"
         f_path = f_folder + 'tmp\\' + f_name
         # create folder is not exist
         pt.Path(f_folder + 'tmp\\').mkdir(parents=True, exist_ok=True)

@@ -128,7 +128,7 @@ if __name__ == '__main__':
         elif item == '2':
             while True:
                 try:
-                    external_IP, port_No, sensor_IDs = read_serial(file_path)
+                    external_IP, port_No, output_path, sensor_IDs = read_serial(file_path)
                     # Check if all sensor IDs are valid
                     if all(sensor_id in sensors_data for sensor_id in sensor_IDs):
                         print(f'Your external_IP is "{external_IP}" and port No is "{port_No}"')
