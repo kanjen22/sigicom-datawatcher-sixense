@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Created on Thurs May 11 16:30:00 2023
+Created on Thurs Nov 28 18:58:00 2023
 
 @author: kanjen.liu
 """
@@ -10,6 +10,7 @@ from read_serial import *
 from sensor_class import Sensor
 from API_helpers import *
 from datetime import datetime
+import os
 
 
 class ContinueI(Exception):
@@ -20,7 +21,8 @@ class ContinueI(Exception):
 user = 'user'
 token = '7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b'
 header = {'Accept': 'application/json', 'Content-Type': 'application/json'}
-file_path = 'serial.txt'
+pathToDir = os.path.dirname(os.path.abspath(__file__)) + '\\'
+file_name = 'serial.txt'
 
 if __name__ == '__main__':
 
@@ -128,7 +130,7 @@ if __name__ == '__main__':
         elif item == '2':
             while True:
                 try:
-                    external_IP, port_No, output_path, sensor_IDs = read_serial(file_path)
+                    external_IP, port_No, output_path, sensor_IDs = read_serial(pathToDir + file_name)
                     # Check if all sensor IDs are valid
                     if all(sensor_id in sensors_data for sensor_id in sensor_IDs):
                         print(f'Your external_IP is "{external_IP}" and port No is "{port_No}"')
@@ -139,7 +141,7 @@ if __name__ == '__main__':
                         elif re_enter.lower() == 'q':
                             break
                         elif re_enter == '':
-                            dataWatcher(external_IP, port_No, sensor_IDs)
+                            dataWatcher(external_IP, port_No, output_path, sensor_IDs)
                             break
                         else:
                             print('Please provide a valid option')

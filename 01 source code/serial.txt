@@ -14,8 +14,5 @@ Output Path: C:\Users\kanjen.liu\OneDrive - VINCI Construction\Desktop\Tool Devs
 104678
 104675
 
-####### LA Outfall #######
-104877
-
 ####### FRB ########
 105501
