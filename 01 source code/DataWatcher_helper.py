@@ -66,16 +66,17 @@ def dataWatcher(external_IP, port_No, output_path, sensor_IDs) -> None:
                     print(data_dict)
                     if list(data_dict['data']['data_types'].keys())[0] == 'interval':
                         SN = data_dict['data']['serial']
+                        
                         et = datetime.now()
+                        st = et - timedelta(0, 4500)
                         et_str = et.strftime("%Y-%m-%d %H:%M")
-                        st_str = (datetime.now() - timedelta(0, 4500)).strftime("%Y-%m-%d %H:%M")
-
+                        st_str = st.strftime("%Y-%m-%d %H:%M")
                         print('Search sensor: ' + str(SN))
                         print(f'Search start time is: {st_str}.')
                         print(f'Search end time is: {et_str}.')
                         # skip sensors that are not in the sensor_IDs list
                         if str(SN) in sensor_IDs:
-                            data = get_data(SN, st_str, et_str)
+                            data = get_data(SN, st, et)
                             export_data(SN, data, last_t_dict, output_path)
                             last_t_dict[str(SN)] = et
                 except Exception as e:

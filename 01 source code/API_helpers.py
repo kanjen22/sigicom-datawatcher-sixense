@@ -110,7 +110,7 @@ def get_battv(SN):
     data = res.json()
     for sensor in data:
         serial = sensor['serial']
-        if str(serial) == SN:
+        if serial == SN:
             batt_time_1, batt_v_1 = list(sensor['battery_voltage'][0].items())[-1]
             batt_time_2, batt_v_2 = list(sensor['battery_voltage'][1].items())[-1]
             if int(batt_time_1) >= int(batt_time_2):
@@ -145,7 +145,7 @@ def export_data(SN, data, last_t_dict, output_path):
         f_name = f"{SN}_{f_t}.txt"
         f_folder = f"{output_path}\\{SN}\\"
         f_path = f_folder + 'tmp\\' + f_name
-        # create folder is not exist
+        # create tmp folder if not exist
         pt.Path(f_folder + 'tmp\\').mkdir(parents=True, exist_ok=True)
         # write txt file
         with open(f_path, "w") as f:
@@ -153,6 +153,9 @@ def export_data(SN, data, last_t_dict, output_path):
         f.close()
         # move file from tmp folder to export folder
         moveFile(f_folder + 'tmp\\', f_folder, f_name)
+        # delete tmp folder after file move
+        shutil.rmtree(f_folder + 'tmp')
+        # successful file export
         print(f'data is exported.\n')
     except Exception as e:
         print('error in export_data', e)
