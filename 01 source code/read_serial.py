@@ -14,7 +14,7 @@ def read_serial(file_path):
                 elif 'Port Number' in line:
                     port_no = line.split(":")[1].strip()
                 elif 'Output Path' in line:
-                    output_path = line.split(':', 1)[1] if ':' in line else None
+                    output_path = line.split(':', 1)[1].strip() if ':' in line else None
                 else:
                     sensor_IDs.append(line)
     except:
