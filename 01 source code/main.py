@@ -55,7 +55,6 @@ if __name__ == '__main__':
         for mp in mps:
             sensor_id, sensor_name, sensor_type, sensor_timezone = str(mp['sensors'][0]['sensor_serial']), mp['name'], \
                                                                    mp['sensor_type'], project_timezone
-
             # # get sensor_timezone through v0
             # mp_data = requests.get(f'https://soldataus.infralogin.com/api/v0/device/{sensor_type}/{sensor_id}', headers=header,
             #                        auth=(user, token))
