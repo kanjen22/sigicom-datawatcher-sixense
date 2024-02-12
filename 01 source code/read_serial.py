@@ -17,6 +17,6 @@ def read_serial(file_path):
                     output_path = line.split(':', 1)[1].strip() if ':' in line else None
                 else:
                     sensor_IDs.append(line)
-    except:
-        raise Exception('failed to read serial.txt')
+    except Exception as e:
+        raise Exception('failed to read serial.txt, error message: ' + str(e))
     return ip_address, port_no, output_path, sensor_IDs
