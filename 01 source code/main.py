@@ -21,7 +21,7 @@ class ContinueI(Exception):
 user = 'user'
 token = '7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b'
 header = {'Accept': 'application/json', 'Content-Type': 'application/json'}
-pathToDir = os.path.dirname(os.path.abspath(__file__)) + '\\'
+pathToDir = './' + '\\' # os.path.dirname(os.path.abspath(__file__)) + '\\'
 file_name = 'serial.txt'
 
 if __name__ == '__main__':
@@ -209,7 +209,7 @@ if __name__ == '__main__':
                                     print('Please provide a valid input.')
                                     continue
                                 elif exp.lower() == 'y':
-                                    export_historical_data(sensor_IDs, start_time, end_time, Type='intervals')
+                                    export_historical_data(pathToDir, sensor_IDs, start_time, end_time, Type='intervals')
                                 export_hist = False
 
                             break

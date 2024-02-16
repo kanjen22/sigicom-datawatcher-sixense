@@ -143,7 +143,7 @@ def export_data(SN, data, last_t_dict, output_path):
 
         f_t = datetime.now().strftime("%Y-%m-%dT%H_%M_%S")
         f_name = f"{SN}_{f_t}.txt"
-        f_folder = f"{output_path}\\{SN}\\"
+        f_folder = f"{output_path}\\" #{SN}\\"
         f_path = f_folder + 'tmp\\' + f_name
         # create tmp folder if not exist
         pt.Path(f_folder + 'tmp\\').mkdir(parents=True, exist_ok=True)
@@ -230,9 +230,12 @@ def plot_data(SN, ID_tz, sdt, edt, Type='intervals'):
     return [data for data in plot_data]
 
 
-def export_historical_data(sensor_IDs, sdt, edt, Type='intervals'):
+def export_historical_data(pathToDir, sensor_IDs, sdt, edt, Type='intervals'):
     cur_time = datetime.now().strftime("%Y%m%d%H%M%S")
-    w = ExcelWriter(f'{cur_time}.xlsx')
+    # create folder if doesn't exist
+    pt.Path(f'{pathToDir}/output').mkdir(parents=True, exist_ok=True)
+    # write excel file
+    w = ExcelWriter(f'{pathToDir}/output/{cur_time}.xlsx')
     for ID in sensor_IDs:
         # get data
         data_rows = get_data(ID, sdt, edt, Type)
@@ -269,3 +272,4 @@ def export_historical_data(sensor_IDs, sdt, edt, Type='intervals'):
         df.to_excel(w, sheet_name=ID)
     # save file
     w.save()
+    print(f'File successfully exported as "{pathToDir}/output/{cur_time}.xlsx"')
