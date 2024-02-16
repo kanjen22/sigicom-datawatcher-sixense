@@ -7,7 +7,6 @@ from datetime import datetime
 import re
 import pathlib as pt
 import matplotlib.pyplot as plt
-import openpyxl as op
 from pandas import ExcelWriter
 import shutil
 

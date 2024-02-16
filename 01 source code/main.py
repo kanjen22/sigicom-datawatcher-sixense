@@ -10,7 +10,6 @@ from read_serial import *
 from sensor_class import Sensor
 from API_helpers import *
 from datetime import datetime
-import os
 
 
 class ContinueI(Exception):
