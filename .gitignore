@@ -13,3 +13,6 @@ __pycache__/
 
 # Ignore exe files
 *.exe
+
+# Ignore program output files
+/01 source code/output
