@@ -1,14 +1,13 @@
 '''
 *** This is used only for testing purpose ***
 '''
-
 from datetime import timedelta
 from API_helpers import *
 from API_Update_helper import *
 
 def dataWatcher(output_path) -> None:
     # fixing tmp code
-    SN = 104692
+    SN = 113560
     sensor_IDs = [str(SN)]
     et = datetime.now() - timedelta(hours=36)
     st = et - timedelta(0, 4500)
