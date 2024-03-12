@@ -108,16 +108,23 @@ def get_battv(SN):
     res = requests.get('https://soldataus.infralogin.com/api/v1/logger', headers=header, auth=('user', token))
     data = res.json()
     for sensor in data:
-        serial = sensor['serial']
+        serial = str(sensor['serial'])
         if serial == SN:
-            batt_time_1, batt_v_1 = list(sensor['battery_voltage'][0].items())[-1]
-            batt_time_2, batt_v_2 = list(sensor['battery_voltage'][1].items())[-1]
-            if int(batt_time_1) >= int(batt_time_2):
-                batt_v_time = int(batt_time_1)
-                batt_v = round(batt_v_1, 2)
+            if not len(sensor['battery_voltage']):
+                print('Error from API no battery data')
+                return False
             else:
-                batt_v_time = int(batt_time_2)
-                batt_v = round(batt_v_2, 2)
+                batt_time_1, batt_v_1 = list(sensor['battery_voltage'][0].items())[-1]
+                if len(sensor['battery_voltage']) == 2:
+                    batt_time_2, batt_v_2 = list(sensor['battery_voltage'][1].items())[-1]
+                    if int(batt_time_1) >= int(batt_time_2):
+                        batt_v_time = int(batt_time_1)
+                        batt_v = round(batt_v_1, 2)
+                    else:
+                        batt_v_time = int(batt_time_2)
+                        batt_v = round(batt_v_2, 2)
+                else:
+                    batt_v_time, batt_v = int(batt_time_1), round(batt_v_1, 2)
             batt_v_time = datetime.fromtimestamp(batt_v_time).strftime("%d/%m/%Y %H:%M:%S")
 
             batt_l_time, batt_level = list(sensor['battery_level'][0].items())[-1]
@@ -129,8 +136,9 @@ def export_data(SN, data, last_t_dict, output_path):
     try:
         data_ln = []
         for item in data:
-            if datetime.strptime(item['datetime'], '%Y-%m-%d %H:%M:%S') > last_t_dict[str(SN)]:
-                data_ln.append(str(item['SN']) + '_' + 'inter' + '_' + item['label'] + '\t' + datetime.strptime(item['datetime'], '%Y-%m-%d %H:%M:%S').strftime("%d/%m/%Y %H:%M:%S") + '\t' + item['value'] + '\t' + '0\n')
+            if datetime.strptime(item['datetime'], '%Y-%m-%d %H:%M:%S') >= last_t_dict[str(SN)]:
+                val = item['value'] if 'value' in item else item['max']
+                data_ln.append(str(item['SN']) + '_' + 'inter' + '_' + item['label'] + '\t' + datetime.strptime(item['datetime'], '%Y-%m-%d %H:%M:%S').strftime("%d/%m/%Y %H:%M:%S") + '\t' + val + '\t' + '0\n')
         batt_v_time, batt_v, batt_l_time, batt_level = get_battv(SN)
         data_ln.append(str(SN) + '_' + 'bat_V' + '\t' + batt_v_time + '\t' + str(batt_v) + '\t' + '0\n')
         data_ln.append(str(SN) + '_' + 'bat_level' + '\t' + batt_l_time + '\t' + str(batt_level) + '\t' + '0\n')
@@ -200,7 +208,8 @@ def plot_data(SN, ID_tz, sdt, edt, Type='intervals'):
     }
 
     for data in data_rows:
-        ts, vals = datetime.strptime(data['datetime'], "%Y-%m-%d %H:%M:%S"), data['value']
+        val = data['value'] if 'value' in data else data['max']
+        ts, vals = datetime.strptime(data['datetime'], "%Y-%m-%d %H:%M:%S"), val
         ts = convert_datetime_timezone(ts, 'America/Los_Angeles', ID_tz)
         ts = ts.strftime("%Y-%m-%d %H:%M:%S")
         plot_data[data['label']]['ts'].append(ts)
