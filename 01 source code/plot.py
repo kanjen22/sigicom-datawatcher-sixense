@@ -1,16 +1,17 @@
-import timezone
+from pytz import timezone
 from API_helpers import *
 
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 import matplotlib
+import matplotlib.dates as mdates
 
-matplotlib.use("agg")
+matplotlib.use("TkAgg")
 import matplotlib.pyplot as plt
 
 
 def data_to_plot(sn, sntz, start_time, end_time):
-    start_time = timezone(sntz).localize(start_time).timestamp()
-    end_time = timezone(sntz).localize(end_time).timestamp()
+    # start_time = timezone(sntz).localize(start_time).timestamp()
+    # end_time = timezone(sntz).localize(end_time).timestamp()
     print("sigi start time: ", start_time)
     print("sigi end time: ", end_time)
     # (value, timestamp)
@@ -19,8 +20,7 @@ def data_to_plot(sn, sntz, start_time, end_time):
     for data in data_rows:
         val = data["value"] if "value" in data else data["max"]
         ts, vals = datetime.strptime(data["datetime"], "%Y-%m-%d %H:%M:%S"), val
-        ts = ts.strftime("%Y-%m-%d %H:%M:%S")
-        interDic[data["label"]].append((float(vals), ts))
+        interDic[data["label"]].append((ts, float(vals)))
 
     return interDic
 
@@ -35,7 +35,7 @@ def plotting(inD, start_time, end_time):
     canvas = FigureCanvas(figure)
     ax1 = figure.add_subplot(1, 1, 1)
     figure.tight_layout()
-    figure.subplot_adjust(bottom=0.2, top=1)
+    figure.subplots_adjust(bottom=0.2, top=1)
     ax1.set_facecolor((0.2, 0.2, 0.2))
     canvas.draw()
 
@@ -58,7 +58,7 @@ def plotting(inD, start_time, end_time):
     lines.extend(ax1.collections)
     for lin in lines:
         lineDict[lin.get_label()] = lin
-    ax1.set_xlim([start_time, end_time])
+    ax1.set_xlim([start_time.replace(tzinfo=None), end_time.replace(tzinfo=None)])
     bottom, top = ax1.get_ylim()
     if top < 0.2:
         ax1.set_ylim(top=0.2)

@@ -73,17 +73,6 @@ if __name__ == "__main__":
                 mp["sensor_type"],
                 project_timezone,
             )
-            # # get sensor_timezone through v0
-            # mp_data = requests.get(f'https://soldataus.infralogin.com/api/v0/device/{sensor_type}/{sensor_id}', headers=header,
-            #                        auth=(user, token))
-            # mp_data = mp_data.json()
-            # sensor_timezone = mp_data.get('timezone', None)
-            #
-            # # check project_timezone matches sensor_timezone
-            # today = datetime.today()
-            # if sensor_timezone != project_timezone:
-            #     print(project_name, sensor_id, project_timezone, sensor_timezone)
-
             # store sensor_data
             if sensor_id not in sensors_data:
                 sensors_data[sensor_id] = Sensor(
@@ -99,84 +88,17 @@ if __name__ == "__main__":
     # ------- list call projects --------
     listProjects(projects_data)
 
-    # User input sensor IDs
-    while True:
-        sensor_IDs = (
-            input("Please select sensors" ' No.: (separated by ",")')
-            .replace(" ", "")
-            .split(",")
-        )
-        invalid_sensor_ids = [
-            sensor_id for sensor_id in sensor_IDs if sensor_id not in sensors_data
-        ]
-        if any(invalid_sensor_ids):
-            print(
-                f'Invalid sensor No(s) {", ".join(invalid_sensor_ids)}, please re-enter sensors No.'
-            )
-        else:
-            break
+    ID = "109307"
+    start_time = datetime.strptime("2024-05-02 12:11", "%Y-%m-%d %H:%M")
+    end_time = datetime.strptime("2024-05-02 20:00", "%Y-%m-%d %H:%M")
 
-    # User input start and end time
-    while True:
-        try:
-            start_time = datetime.strptime(
-                input("Enter the start time (yyyy-mm-dd hh:mm): "),
-                "%Y-%m-%d %H:%M",
-            )
-            end_time = datetime.strptime(
-                input("Enter the end time (yyyy-mm-dd hh:mm): "),
-                "%Y-%m-%d %H:%M",
-            )
-            if start_time > end_time:
-                print("Error: Start time cannot be later than end time.")
-            else:
-                break
-        except ValueError:
-            print(
-                "Error: Invalid datetime format. Please provide the datetime in the format 'yyyy-mm-dd hh:mm'."
-            )
+    try:
+        # if is on east coats -> has to minus 3 hours then search
+        ID_tz = sensors_data[ID].zone
+        start_time = convert_datetime_timezone(start_time, ID_tz, "America/Los_Angeles")
+        end_time = convert_datetime_timezone(end_time, ID_tz, "America/Los_Angeles")
+        inD = data_to_plot(ID, ID_tz, start_time, end_time)
+        plotting(inD, start_time, end_time)
 
-    # Confirm input
-    print("Sensors list:\n%s" % "\n".join(sensor_IDs))
-    print("Start time:", start_time)
-    print("End time:", end_time)
-
-    re_enter = input("Hit [r/R] to re-enter the provided info, or enter to continue: ")
-    if re_enter.lower() == "r":
-        continue
-    elif re_enter == "":
-        try:
-            # Plot data for each sensor
-            for ID in sensor_IDs:
-                # if is on east coats -> has to minus 3 hours then search
-                ID_tz = sensors_data[ID].zone
-                # start_time = convert_datetime_timezone(start_time, ID_tz, 'America/Los_Angeles')
-                # end_time = convert_datetime_timezone(end_time, ID_tz, 'America/Los_Angeles')
-                inD = data_to_plot(ID, ID_tz, start_time, end_time)
-
-                plotting(inD, start_time, end_time)
-
-            export_hist = True
-            while export_hist:
-                exp = input("Do you want to export historical data [y/n]? :")
-                if exp.lower() not in ["y", "n"]:
-                    print("Please provide a valid input.")
-                    continue
-                elif exp.lower() == "y":
-                    export_historical_data(
-                        pathToDir,
-                        sensor_IDs,
-                        start_time,
-                        end_time,
-                        Type="intervals",
-                    )
-                export_hist = False
-
-            break
-        except Exception as e:
-            print(e)
-            continue
-    else:
-        print("Please provide a valid option")
-else:
-    print("Please provide a valid option")
+    except Exception as e:
+        print(e)
