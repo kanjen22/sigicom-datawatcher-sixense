@@ -98,7 +98,7 @@ if __name__ == "__main__":
         start_time = convert_datetime_timezone(start_time, ID_tz, "America/Los_Angeles")
         end_time = convert_datetime_timezone(end_time, ID_tz, "America/Los_Angeles")
         inD = data_to_plot(ID, ID_tz, start_time, end_time)
-        plotting(inD, start_time, end_time)
+        plotting(ID, inD, start_time, end_time)
 
     except Exception as e:
         print(e)

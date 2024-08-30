@@ -25,18 +25,19 @@ def data_to_plot(sn, sntz, start_time, end_time):
     return interDic
 
 
-def plotting(inD, start_time, end_time):
+def plotting(sn, inD, start_time, end_time):
     # set up plot and canvas
     """
     MplFigure.figure = figure
     MplFigure.canvas = canvas
     """
-    figure = plt.figure(facecolor=(0.195, 0.195, 0.195))
+    # figure = plt.figure(facecolor=(0.195, 0.195, 0.195))
+    figure = plt.figure(f"Vibration Data, Sensor SN: {sn}")
+    figure.suptitle(f"Vibration Data, Sensor SN: {sn}")
     canvas = FigureCanvas(figure)
     ax1 = figure.add_subplot(1, 1, 1)
-    figure.tight_layout()
     figure.subplots_adjust(bottom=0.2, top=1)
-    ax1.set_facecolor((0.2, 0.2, 0.2))
+    # ax1.set_facecolor((0.2, 0.2, 0.2))
     canvas.draw()
 
     ax1.clear()
@@ -66,8 +67,12 @@ def plotting(inD, start_time, end_time):
         ax1.legend(prop={"size": 8})
     except:
         pass
+    ax1.set_xlabel("time")
+    ax1.set_ylabel("vibration (in/s)")
+    ax1.grid(linestyle="--")
     for x in ax1.get_xticklabels():
         x.set_rotation(15)
+    figure.tight_layout()
     canvas.draw()
 
     plt.show()
