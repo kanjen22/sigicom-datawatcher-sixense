@@ -1,7 +1,7 @@
 from pytz import timezone
 from API_helpers import *
 
-from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
+# from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 import matplotlib
 import matplotlib.dates as mdates
 
@@ -34,11 +34,11 @@ def plotting(sn, inD, start_time, end_time):
     # figure = plt.figure(facecolor=(0.195, 0.195, 0.195))
     figure = plt.figure(f"Vibration Data, Sensor SN: {sn}")
     figure.suptitle(f"Vibration Data, Sensor SN: {sn}")
-    canvas = FigureCanvas(figure)
+    # canvas = FigureCanvas(figure)
     ax1 = figure.add_subplot(1, 1, 1)
     figure.subplots_adjust(bottom=0.2, top=1)
     # ax1.set_facecolor((0.2, 0.2, 0.2))
-    canvas.draw()
+    # canvas.draw()
 
     ax1.clear()
     lineDict = {}
@@ -73,6 +73,6 @@ def plotting(sn, inD, start_time, end_time):
     for x in ax1.get_xticklabels():
         x.set_rotation(15)
     figure.tight_layout()
-    canvas.draw()
+    # canvas.draw()
 
     plt.show()

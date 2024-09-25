@@ -42,6 +42,13 @@ def trans_data(data):
 
 
 def generate_search_url(SN, start_time, end_time):
+    """
+    Return search_url with SN, start_time, and end_time
+
+    SN: serial number, str
+    start_time: datetime object
+    end_time: datetime object
+    """
     data = {
         "datetime_from": start_time.strftime("%Y-%m-%d %H:%M"),
         "datetime_to": end_time.strftime("%Y-%m-%d %H:%M"),
@@ -82,12 +89,6 @@ def search_data(search_url):
     return data
 
 
-"""
-return list of data dict: [{key: value (data)}]
-of the given time frame
-"""
-
-
 def json_to_list(js, key):
     rows = []
     SN = js["meta"]["devices"][0]["serial"]
@@ -102,10 +103,18 @@ def json_to_list(js, key):
 
 
 def get_data(SN, sdt, edt, Type="intervals"):
+    """
+    return requested data of the given time frame
+
+    SN: serial number, str
+    sdt: start datetime, datetime object
+    edt: end datetime, datetime object
+    Type: data type, str
+    """
     search_url = generate_search_url(SN, sdt, edt)
 
-    if not search_url == False:
-        for i in range(100):
+    if search_url:
+        for _ in range(100):
             state = check_search_state(search_url)
             print(state)
             if state == "finished":
@@ -167,6 +176,7 @@ def export_data(SN, data, last_t_dict, output_path):
         data_ln = []
         for item in data:
             if (
+                not last_t_dict or
                 datetime.strptime(item["datetime"], "%Y-%m-%d %H:%M:%S")
                 >= last_t_dict[str(SN)]
             ):
