@@ -11,7 +11,6 @@ from sensor_class import Sensor
 from API_helpers import *
 from datetime import datetime
 
-from plot import *
 
 
 class ContinueI(Exception):
@@ -88,17 +87,148 @@ if __name__ == "__main__":
     # ------- list call projects --------
     listProjects(projects_data)
 
-    ID = "109307"
-    start_time = datetime.strptime("2024-05-02 12:11", "%Y-%m-%d %H:%M")
-    end_time = datetime.strptime("2024-05-02 20:00", "%Y-%m-%d %H:%M")
+    while True:
 
-    try:
-        # if is on east coats -> has to minus 3 hours then search
-        ID_tz = sensors_data[ID].zone
-        start_time = convert_datetime_timezone(start_time, ID_tz, "America/Los_Angeles")
-        end_time = convert_datetime_timezone(end_time, ID_tz, "America/Los_Angeles")
-        inD = data_to_plot(ID, ID_tz, start_time, end_time)
-        plotting(ID, inD, start_time, end_time)
+        # ------- main menu --------
+        main_menu = {
+            '0': 'Look up sensors (please enter project #)',
+            '1': 'Look up projects (please enter sensor #)',
+            '2': 'Automatic data downloading',
+            '3': 'Plot and export historical data',
+        }
+        print('========== Main Menu ===========')
+        for key in main_menu.keys():
+            print(f'%s\t\t%s' % (key, main_menu[key]))
+        item = input('Select item: ')
 
-    except Exception as e:
-        print(e)
+        if item not in main_menu:
+            print('Provide a valid option!\n')
+
+        # Look up sensors
+        elif item == '0':
+            listProjects(projects_data)
+            while True:
+                project_ID = input('Please enter the project No.: ')
+                if project_ID in projects_data:
+                    p = projects_data[project_ID]
+                    break
+                print('Please provide a valid project No.')
+            print('--------------------------------------')
+            print('Project Name: %s\nProject ID: %s' % (p.name, p.id))
+            print('Project sensors: \n' + '\n'.join([i + ' / ' + p.sensors[i].name for i in p.sensors.keys()]))
+            print('--------------------------------------')
+
+        # Look up projects
+        elif item == '1':
+            listSensors(sensors_data)
+            flag = True
+            while True:
+                sensor_ID = input('Please enter the sensor No.: ')
+                if sensor_ID in sensors_data:
+                    s = sensors_data[sensor_ID]
+                    break
+                print('Please provide a valid sensor No.')
+            print('--------------------------------------')
+            print('Sensor Name: %s\nSensor ID: %s' % (s.name, s.id))
+            print('Sensor projects: \n' + '\n'.join([i + ' / ' + s.projects[i].name for i in s.projects.keys()]))
+            print('--------------------------------------')
+
+        # Sigicom DataWatcher Tool (with .txt)
+        elif item == '2':
+            while True:
+                try:
+                    external_IP, port_No, output_path, sensor_IDs = read_serial(pathToDir + file_name)
+                    # Check if all sensor IDs are valid
+                    if all(sensor_id in sensors_data for sensor_id in sensor_IDs):
+                        print(f'Your external_IP is "{external_IP}" and port No is "{port_No}"')
+                        re_enter = input(
+                            'Enter [r/R] to reload IP and port AFTER txt fix, [q/Q] to give up, or enter to continue: ')
+                        if re_enter.lower() == 'r':
+                            continue
+                        elif re_enter.lower() == 'q':
+                            break
+                        elif re_enter == '':
+                            dataWatcher(external_IP, port_No, output_path, sensor_IDs)
+                            break
+                        else:
+                            print('Please provide a valid option')
+                    else:
+                        invalid_sensor_ids = [sensor_id for sensor_id in sensor_IDs if sensor_id not in sensors_data]
+                        re_enter = input(f'Invalid sensor No(s) {", ".join(invalid_sensor_ids)} in txt file, '
+                                         'please hit enter AFTER txt fix.')
+                except Exception as e:
+                    print(e)
+                    continue
+
+        elif item == '3':
+            while True:
+                option = input('Hit enter to continue or [q/Q] to quit: ')
+                if option.lower() == 'q':
+                    break
+                elif option == '':
+                    # User input sensor IDs
+                    while True:
+                        sensor_IDs = input('Please select sensors'' No.: (separated by ",")').replace(' ', '').split(
+                            ',')
+                        invalid_sensor_ids = [sensor_id for sensor_id in sensor_IDs if sensor_id not in sensors_data]
+                        if any(invalid_sensor_ids):
+                            print(f'Invalid sensor No(s) {", ".join(invalid_sensor_ids)}, please re-enter sensors No.')
+                        else:
+                            break
+
+                    # User input start and end time
+                    while True:
+                        try:
+                            start_time = datetime.strptime(input("Enter the start time (yyyy-mm-dd hh:mm): "),
+                                                           "%Y-%m-%d %H:%M")
+                            end_time = datetime.strptime(input("Enter the end time (yyyy-mm-dd hh:mm): "),
+                                                         "%Y-%m-%d %H:%M")
+                            if start_time > end_time:
+                                print("Error: Start time cannot be later than end time.")
+                            else:
+                                break
+                        except ValueError:
+                            print(
+                                "Error: Invalid datetime format. Please provide the datetime in the format 'yyyy-mm-dd hh:mm'.")
+                            
+                    # get output_path
+                    _, _, output_path, _ = read_serial(pathToDir + file_name)
+                    # Confirm input
+                    print('Sensors list:\n%s' % '\n'.join(sensor_IDs))
+                    print("Start time:", start_time)
+                    print("End time:", end_time)
+                    print("Output path:", output_path)
+
+                    re_enter = input('Hit [r/R] to re-enter the provided info, or enter to continue: ')
+                    if re_enter.lower() == 'r':
+                        continue
+                    elif re_enter == '':
+                        try:
+                            # Plot data for each sensor
+                            for ID in sensor_IDs:
+                                ID_tz = sensors_data[ID].zone
+                                # convert it to PST then search (INFRANET is in PST)
+                                start_time = convert_datetime_timezone(start_time, ID_tz, 'America/Los_Angeles')
+                                end_time = convert_datetime_timezone(end_time, ID_tz, 'America/Los_Angeles')
+                                # plot and get data (already converted back to ID_tz)
+                                data = plotting(ID, ID_tz, start_time, end_time)
+
+                            export_hist = True
+                            while export_hist:
+                                exp = input('Do you want to export historical data [y/n]? :')
+                                if exp.lower() not in ['y', 'n']:
+                                    print('Please provide a valid input.')
+                                    continue
+                                elif exp.lower() == 'y':
+                                    for SN in sensor_IDs:
+                                        export_data(SN, data, {}, output_path)
+                                export_hist = False
+
+                            break
+                        except Exception as e:
+                            print(e)
+                            continue
+                    else:
+                        print('Please provide a valid option')
+                else:
+                    print('Please provide a valid option')

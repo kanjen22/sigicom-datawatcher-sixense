@@ -102,7 +102,7 @@ def json_to_list(js, key):
     return rows
 
 
-def get_data(SN, sdt, edt, Type="intervals"):
+def get_data(SN, ID_tz, sdt, edt, Type="intervals"):
     """
     return requested data of the given time frame
 
@@ -123,6 +123,14 @@ def get_data(SN, sdt, edt, Type="intervals"):
 
         value = search_data(search_url)
         data = json_to_list(value, Type)
+        # convert ts from PST to ID_tz
+        for i, item in enumerate(data):
+            item["datetime"] = convert_datetime_timezone(
+                datetime.strptime(item["datetime"], "%Y-%m-%d %H:%M:%S"),
+                "America/Los_Angeles",
+                ID_tz,
+            ).strftime("%Y-%m-%d %H:%M:%S")
+            data[i]["datetime"] = item["datetime"]
     else:
         data = False
     return data
@@ -235,7 +243,7 @@ def export_data(SN, data, last_t_dict, output_path):
         # delete tmp folder after file move
         shutil.rmtree(f_folder + "tmp")
         # successful file export
-        print(f"data is exported.\n")
+        print(f"data is exported to:", f_path)
     except Exception as e:
         print("error in export_data", e)
 
@@ -282,82 +290,79 @@ def listSensors(sensors_dic) -> None:
     print(sensor_df.to_string(columns=["SensorName", "SensorID"], index=False))
 
 
-def plot_data(SN, ID_tz, sdt, edt, Type="intervals"):
-    data_rows = get_data(SN, sdt, edt, Type)
-    # separate V, L, T, R
-    plot_data = {
-        "V": {"ts": [], "values": []},
-        "L": {"ts": [], "values": []},
-        "T": {"ts": [], "values": []},
-        "R": {"ts": [], "values": []},
-    }
+def plotting(sn, ID_tz, start_time, end_time):
 
+    # start_time = timezone(sntz).localize(start_time).timestamp()
+    # end_time = timezone(sntz).localize(end_time).timestamp()
+    print("sigi start time: ", start_time)
+    print("sigi end time: ", end_time)
+    # (value, timestamp)
+    inD = {"L": [], "T": [], "V": [], "R": []}
+    data_rows = get_data(sn, ID_tz, start_time, end_time, Type="intervals")
     for data in data_rows:
         val = data["value"] if "value" in data else data["max"]
         ts, vals = datetime.strptime(data["datetime"], "%Y-%m-%d %H:%M:%S"), val
-        ts = convert_datetime_timezone(ts, "America/Los_Angeles", ID_tz)
-        ts = ts.strftime("%Y-%m-%d %H:%M:%S")
-        plot_data[data["label"]]["ts"].append(ts)
-        plot_data[data["label"]]["values"].append(float(vals))
+        ts = convert_datetime_timezone(ts, ID_tz, ID_tz)
+        inD[data["label"]].append((ts, float(vals)))
 
-    # get battery data
-    # batt_v_time, batt_v, batt_l_time, batt_level = get_battv(SN)
-    # plot graph
-    fig = plt.figure(figsize=[15, 6])
-    plt.title("Vibration Data, Sensor SN: %s" % SN)
-    for dr, data in plot_data.items():
-        plt.plot(data["ts"], data["values"], label=dr)
-    plt.legend()
-    plt.xlabel("Time")
-    plt.ylabel("Vibration (in/s)")
-    plt.xticks(rotation=45)
-    plt.grid(True)
-    fig.tight_layout()
+    # set up plot and canvas
+    """
+    MplFigure.figure = figure
+    MplFigure.canvas = canvas
+    """
+    # figure = plt.figure(facecolor=(0.195, 0.195, 0.195))
+    figure = plt.figure(f"Vibration Data, Sensor SN: {sn}")
+    figure.suptitle(f"Vibration Data, Sensor SN: {sn}")
+    # canvas = FigureCanvas(figure)
+    ax1 = figure.add_subplot(1, 1, 1)
+    figure.subplots_adjust(bottom=0.2, top=1)
+    # ax1.set_facecolor((0.2, 0.2, 0.2))
+    # canvas.draw()
+
+    ax1.clear()
+    lineDict = {}
+    if len(inD["L"]) > 0:
+        (inter_val_R,) = ax1.plot(
+            *zip(*inD["R"]), color="teal", label="intervals_R", alpha=0.7
+        )
+        (inter_val_L,) = ax1.plot(
+            *zip(*inD["L"]), color="purple", label="intervals_L", alpha=0.7
+        )
+        (inter_val_T,) = ax1.plot(
+            *zip(*inD["T"]), color="red", label="intervals_T", alpha=0.7
+        )
+        (inter_val_V,) = ax1.plot(
+            *zip(*inD["V"]), color="blue", label="intervals_V", alpha=0.7
+        )
+    lines = ax1.get_lines()
+    lines.extend(ax1.collections)
+    for lin in lines:
+        lineDict[lin.get_label()] = lin
+    
+    # convert start_time and end_time
+    start_time = start_time.replace(tzinfo=None)
+    end_time = end_time.replace(tzinfo=None)
+    start_time = convert_datetime_timezone(start_time, 'America/Los_Angeles', ID_tz)
+    end_time = convert_datetime_timezone(end_time, 'America/Los_Angeles', ID_tz)
+    ax1.set_xlim([start_time, end_time])
+    # ax1.set_xlim([start_time.replace(tzinfo=None), end_time.replace(tzinfo=None)])
+    bottom, top = ax1.get_ylim()
+    if top < 0.2:
+        ax1.set_ylim(top=0.2)
+    try:
+        ax1.legend(prop={"size": 8})
+    except:
+        pass
+    ax1.set_xlabel("time")
+    ax1.set_ylabel("vibration (in/s)")
+    ax1.grid(linestyle="--")
+    for x in ax1.get_xticklabels():
+        x.set_rotation(15)
+    figure.tight_layout()
+    # canvas.draw()
+
     plt.show()
 
-    return [data for data in plot_data]
+    return data_rows
 
 
-def export_historical_data(pathToDir, sensor_IDs, sdt, edt, Type="intervals"):
-    cur_time = datetime.now().strftime("%Y%m%d%H%M%S")
-    # create folder if doesn't exist
-    pt.Path(f"{pathToDir}/output").mkdir(parents=True, exist_ok=True)
-    # write excel file
-    w = ExcelWriter(f"{pathToDir}/output/{cur_time}.xlsx")
-    for ID in sensor_IDs:
-        # get data
-        data_rows = get_data(ID, sdt, edt, Type)
-        V = {"ts": [], "values": []}
-        L = {"ts": [], "values": []}
-        T = {"ts": [], "values": []}
-        R = {"ts": [], "values": []}
-        for data in data_rows:
-            ts, vals = data["datetime"], data["value"]
-            if data["label"] == "V":
-                V["ts"].append(ts)
-                V["values"].append(vals)
-            elif data["label"] == "L":
-                L["ts"].append(ts)
-                L["values"].append(vals)
-            elif data["label"] == "T":
-                T["ts"].append(ts)
-                T["values"].append(vals)
-            elif data["label"] == "R":
-                R["ts"].append(ts)
-                R["values"].append(vals)
-        data = {
-            "V dt": V["ts"],
-            "V vals": V["values"],
-            "L dt": L["ts"],
-            "L vals": L["values"],
-            "T dt": T["ts"],
-            "T vals": T["values"],
-            "R dt": R["ts"],
-            "R vals": R["values"],
-        }
-        df = pd.DataFrame(data)
-        # write to this spreadsheet
-        df.to_excel(w, sheet_name=ID)
-    # save file
-    w.save()
-    print(f'File successfully exported as "{pathToDir}/output/{cur_time}.xlsx"')
