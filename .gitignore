@@ -16,3 +16,4 @@ __pycache__/
 
 # Ignore program output files
 /01 source code/output
+/03 compiled

@@ -61,6 +61,7 @@ def dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, ser
                             )
                             last_t_PST = convert_datetime_timezone(last_t_ID_tz, ID_tz, 'America/Los_Angeles')
                             last_t_dict[SN] = last_t_PST
+                        
                 print("Waiting for connection...")
             time.sleep(
                 1
