@@ -2,9 +2,10 @@
 IP Address: 20.9.82.129
 Port Number: 30953
 Output Path: C:\Users\kanjen.liu\OneDrive - VINCI Construction\Desktop\Tool Devs\Sigicom\Sigicom DataWatcher\01 source code\output
+Server Timezone: America/Los_Angeles
 
 ####### HRBT #######
-
+104892
 ####### SR520 Seattle #######
 
 ####### FRB ########

@@ -15,8 +15,10 @@ def read_serial(file_path):
                     port_no = line.split(":")[1].strip()
                 elif 'Output Path' in line:
                     output_path = line.split(':', 1)[1].strip() if ':' in line else None
+                elif 'Server Timezone' in line:
+                    project_tz = line.split(":")[1].strip()
                 else:
                     sensor_IDs.append(line)
     except Exception as e:
         raise Exception('failed to read serial.txt, error message: ' + str(e))
-    return ip_address, port_no, output_path, sensor_IDs
+    return ip_address, port_no, output_path, sensor_IDs, project_tz

@@ -137,18 +137,20 @@ if __name__ == "__main__":
         elif item == '2':
             while True:
                 try:
-                    external_IP, port_No, output_path, sensor_IDs = read_serial(pathToDir + file_name)
+                    external_IP, port_No, output_path, sensor_IDs, server_tz = read_serial(pathToDir + file_name)
                     # Check if all sensor IDs are valid
                     if all(sensor_id in sensors_data for sensor_id in sensor_IDs):
-                        print(f'Your external_IP is "{external_IP}" and port No is "{port_No}"')
+                        print(f'Your external_IP: "{external_IP}"')
+                        print(f'port No.: "{port_No}"')
+                        print(f'server timezone: "{server_tz}"')
                         re_enter = input(
-                            'Enter [r/R] to reload IP and port AFTER txt fix, [q/Q] to give up, or enter to continue: ')
+                            'Enter [r/R] to reload IP, port, servertimezone AFTER txt fix, [q/Q] to give up, or enter to continue: ')
                         if re_enter.lower() == 'r':
                             continue
                         elif re_enter.lower() == 'q':
                             break
                         elif re_enter == '':
-                            dataWatcher(external_IP, port_No, output_path, sensor_IDs)
+                            dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, server_tz)
                             break
                         else:
                             print('Please provide a valid option')
@@ -192,7 +194,7 @@ if __name__ == "__main__":
                                 "Error: Invalid datetime format. Please provide the datetime in the format 'yyyy-mm-dd hh:mm'.")
                             
                     # get output_path
-                    _, _, output_path, _ = read_serial(pathToDir + file_name)
+                    _, _, output_path, _, _ = read_serial(pathToDir + file_name)
                     # Confirm input
                     print('Sensors list:\n%s' % '\n'.join(sensor_IDs))
                     print("Start time:", start_time)
@@ -207,22 +209,22 @@ if __name__ == "__main__":
                             # Plot data for each sensor
                             for ID in sensor_IDs:
                                 ID_tz = sensors_data[ID].zone
-                                # convert it to PST then search (INFRANET is in PST)
-                                start_time = convert_datetime_timezone(start_time, ID_tz, 'America/Los_Angeles')
-                                end_time = convert_datetime_timezone(end_time, ID_tz, 'America/Los_Angeles')
                                 # plot and get data (already converted back to ID_tz)
-                                data = plotting(ID, ID_tz, start_time, end_time)
-
-                            export_hist = True
-                            while export_hist:
-                                exp = input('Do you want to export historical data [y/n]? :')
-                                if exp.lower() not in ['y', 'n']:
-                                    print('Please provide a valid input.')
-                                    continue
-                                elif exp.lower() == 'y':
-                                    for SN in sensor_IDs:
-                                        export_data(SN, data, {}, output_path)
-                                export_hist = False
+                                data = plotting(
+                                    ID, ID_tz,
+                                    # convert it to PST then search (INFRANET is in PST)
+                                    convert_datetime_timezone(start_time, ID_tz, 'America/Los_Angeles'),
+                                    convert_datetime_timezone(end_time, ID_tz, 'America/Los_Angeles')
+                                    )
+                                export_hist = True
+                                while export_hist:
+                                    exp = input('Do you want to export historical data [y/n]? :')
+                                    if exp.lower() not in ['y', 'n']:
+                                        print('Please provide a valid input.')
+                                        continue
+                                    elif exp.lower() == 'y':
+                                        export_data(ID, '', data, {}, output_path)
+                                    export_hist = False
 
                             break
                         except Exception as e:

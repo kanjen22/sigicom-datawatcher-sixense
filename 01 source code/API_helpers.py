@@ -15,12 +15,6 @@ user = "user"
 token = "7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b"
 header = {"Accept": "application/json", "Content-Type": "application/json"}
 
-"""
-dt: datetime object
-tz1, tz2: timezone code string
-"""
-
-
 def convert_datetime_timezone(dt, tz1, tz2):
     tz1 = pytz.timezone(tz1)
     tz2 = pytz.timezone(tz2)
@@ -179,14 +173,18 @@ def get_battv(SN):
     return batt_v_time, batt_v, batt_l_time, batt_level
 
 
-def export_data(SN, data, last_t_dict, output_path):
+def export_data(SN, ID_tz, data, last_t_dict, output_path):
     try:
         data_ln = []
         for item in data:
+            if last_t_dict:
+                # convert last_t from PST to ID_tz
+                last_t = last_t_dict[str(SN)].replace(tzinfo=None)
+                last_t = convert_datetime_timezone(last_t, 'America/Los_Angeles', ID_tz)
             if (
                 not last_t_dict or
                 datetime.strptime(item["datetime"], "%Y-%m-%d %H:%M:%S")
-                >= last_t_dict[str(SN)]
+                > last_t.replace(tzinfo=None)
             ):
                 val = item["value"] if "value" in item else item["max"]
                 data_ln.append(
