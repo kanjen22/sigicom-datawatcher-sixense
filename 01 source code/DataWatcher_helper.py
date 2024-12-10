@@ -9,6 +9,9 @@ from datetime import timedelta
 import socket
 from API_helpers import *
 from API_Update_helper import *
+import logging
+from logging.handlers import TimedRotatingFileHandler
+import os
 
 listening = True
 
@@ -17,8 +20,32 @@ user = "user"
 token = "7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b"
 header = {"Accept": "application/json", "Content-Type": "application/json"}
 
+def initialize_logger(log_dir):
+    if not os.path.exists(log_dir):
+        os.makedirs(log_dir)
+
+    log_path = os.path.join(log_dir, "error_log.txt")
+    # Set up TimedRotatingFileHandler to create a new file daily
+    handler = TimedRotatingFileHandler(log_path, when="midnight", backupCount=10)
+    handler.setLevel(logging.ERROR)
+    formatter = logging.Formatter(
+        "%(asctime)s %(levelname)s: %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
+    )
+    handler.setFormatter(formatter)
+
+    logger = logging.getLogger()
+    logger.setLevel(logging.ERROR)
+    logger.addHandler(handler)
+
+    return logger
+
 
 def dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, server_tz) -> None:
+    # Initialize logger
+    log_dir = "./log_file"
+    print(f"Find the output log files in folder: {log_dir}")
+    logger = initialize_logger(log_dir)
+
     # update url to API server
     uploadURL(external_IP, port_No, sensor_IDs)
 
@@ -46,12 +73,15 @@ def dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, ser
             ################################
             if et.minute == 10 and et.second == 0:
                 for SN in sensor_IDs:
+                    log_msg = (
+                        f"\n#### On-hour manual trigger ####"
+                        f"\nManual Hourly Search sensor: {str(SN)}"
+                        f"\nSearch start time is: {st_str}."
+                        f"\nSearch end time is: {et_str}."
+                    )
                     # get sensor timezone
                     ID_tz = sensors_data[SN].zone
                     if et - last_t_dict[SN] > timedelta(minutes=10):
-                        print("Manual Hourly Search sensor: " + str(SN))
-                        print(f"Search start time is: {st_str}.")
-                        print(f"Search end time is: {et_str}.")
                         data = get_data(SN, ID_tz, st, et)
                         export_data(SN, ID_tz, data, last_t_dict, output_path)
                         if data:
@@ -61,11 +91,19 @@ def dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, ser
                             )
                             last_t_PST = convert_datetime_timezone(last_t_ID_tz, ID_tz, 'America/Los_Angeles')
                             last_t_dict[SN] = last_t_PST
+                            log_msg += '--> datafile successfully exported.\n'
+                        else:
+                            log_msg += '--> no data found.\n'
+                    else:
+                        log_msg += '--> skip since sensoralready has data in past 10 minutes.\n'
+
+                    # print and write log
+                    print(log_msg)
+                    logger.error(log_msg)
                         
                 print("Waiting for connection...")
-            time.sleep(
-                1
-            )  # Sleep for a short while to ensure that the operations for this minute are not repeated
+            # Sleep for a short while to ensure that the operations for this minute are not repeated
+            time.sleep(1)
 
             ################################
             ### In-hour automatic trigger ##
@@ -78,14 +116,19 @@ def dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, ser
                     print(f"Connected at {et_str} by", addr)
                     msg = conn.recv(1024)
                     data_dict = trans_data(msg)
-                    print(data_dict)
                     if list(data_dict["data"]["data_types"].keys())[0] == "interval":
                         SN = str(data_dict["data"]["serial"])
                         # skip sensors that are not in the sensor_IDs list
                         if SN in sensor_IDs:
-                            print("Search sensor: " + str(SN))
-                            print(f"Search start time is: {st_str}.")
-                            print(f"Search end time is: {et_str}.")
+                            # get sensor timezone
+                            ID_tz = sensors_data[SN].zone
+                            log_msg = (
+                                f"\n#### In-hour automatic trigger ####\n"
+                                f"Trigger json: {data_dict}\n"
+                                f"Search sensor: {str(SN)}\n"
+                                f"Search start time is: {st_str}.\n"
+                                f"Search end time is: {et_str}.\n"
+                            )
                             data = get_data(SN, ID_tz, st, et)
                             export_data(SN, ID_tz, data, last_t_dict, output_path)
                             if data:
@@ -95,9 +138,18 @@ def dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, ser
                                 )
                                 last_t_PST = convert_datetime_timezone(last_t_ID_tz, ID_tz, 'America/Los_Angeles')
                                 last_t_dict[SN] = last_t_PST
+                                log_msg += '--> datafile successfully exported.\n'
+                            else:
+                                log_msg += '--> no data found.\n'
+
+                            # print and write log
+                            print(log_msg)
+                            logger.error(log_msg)
+
             print("Waiting for connection...")
 
         except Exception as e:
             if not isinstance(e, BlockingIOError):
                 print(e)
+                logger.error(e)
             continue
