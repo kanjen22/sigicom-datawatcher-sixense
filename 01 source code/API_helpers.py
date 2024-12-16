@@ -110,7 +110,8 @@ def get_data(SN, ID_tz, sdt, edt, Type="intervals"):
         for _ in range(100):
             state = check_search_state(search_url)
             print(state)
-            if state == "finished":
+            # break loop if finished or aborted
+            if state in ["finished", "abort"]:
                 break
             time.sleep(3)
 
