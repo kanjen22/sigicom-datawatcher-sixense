@@ -14,6 +14,7 @@ user = "user"
 token = "7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b"
 header = {"Accept": "application/json", "Content-Type": "application/json"}
 
+
 def convert_datetime_timezone(dt, tz1, tz2):
     tz1 = pytz.timezone(tz1)
     tz2 = pytz.timezone(tz2)
@@ -173,19 +174,17 @@ def get_battv(SN):
     return batt_v_time, batt_v, batt_l_time, batt_level
 
 
-def export_data(SN, ID_tz, data, last_t_dict, output_path):
+def export_data(SN, ID_tz, data, last_t_dict, output_path) -> bool:
     try:
         data_ln = []
         for item in data:
             if last_t_dict:
                 # convert last_t from PST to ID_tz
                 last_t = last_t_dict[str(SN)].replace(tzinfo=None)
-                last_t = convert_datetime_timezone(last_t, 'America/Los_Angeles', ID_tz)
-            if (
-                not last_t_dict or
-                datetime.strptime(item["datetime"], "%Y-%m-%d %H:%M:%S")
-                > last_t.replace(tzinfo=None)
-            ):
+                last_t = convert_datetime_timezone(last_t, "America/Los_Angeles", ID_tz)
+            if not last_t_dict or datetime.strptime(
+                item["datetime"], "%Y-%m-%d %H:%M:%S"
+            ) > last_t.replace(tzinfo=None):
                 val = item["value"] if "value" in item else item["max"]
                 data_ln.append(
                     str(item["SN"])
@@ -242,8 +241,10 @@ def export_data(SN, ID_tz, data, last_t_dict, output_path):
         shutil.rmtree(f_folder + "tmp")
         # successful file export
         print(f"data is exported to:", f_path)
+        return True
     except Exception as e:
         print("error in export_data", e)
+        return False
 
 
 def moveFile(src_folder, dst_folder, file_name):
@@ -336,12 +337,12 @@ def plotting(sn, ID_tz, start_time, end_time):
     lines.extend(ax1.collections)
     for lin in lines:
         lineDict[lin.get_label()] = lin
-    
+
     # convert start_time and end_time
     start_time = start_time.replace(tzinfo=None)
     end_time = end_time.replace(tzinfo=None)
-    start_time = convert_datetime_timezone(start_time, 'America/Los_Angeles', ID_tz)
-    end_time = convert_datetime_timezone(end_time, 'America/Los_Angeles', ID_tz)
+    start_time = convert_datetime_timezone(start_time, "America/Los_Angeles", ID_tz)
+    end_time = convert_datetime_timezone(end_time, "America/Los_Angeles", ID_tz)
     ax1.set_xlim([start_time, end_time])
     # ax1.set_xlim([start_time.replace(tzinfo=None), end_time.replace(tzinfo=None)])
     bottom, top = ax1.get_ylim()
@@ -362,5 +363,3 @@ def plotting(sn, ID_tz, start_time, end_time):
     plt.show()
 
     return data_rows
-
-

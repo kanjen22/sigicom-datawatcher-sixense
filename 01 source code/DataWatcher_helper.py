@@ -20,6 +20,7 @@ user = "user"
 token = "7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b"
 header = {"Accept": "application/json", "Content-Type": "application/json"}
 
+
 def initialize_logger(log_dir):
     if not os.path.exists(log_dir):
         os.makedirs(log_dir)
@@ -40,7 +41,9 @@ def initialize_logger(log_dir):
     return logger
 
 
-def dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, server_tz) -> None:
+def dataWatcher(
+    external_IP, port_No, output_path, sensor_IDs, sensors_data, server_tz
+) -> None:
     # Initialize logger
     log_dir = "./log_file"
     print(f"Find the output log files in folder: {log_dir}")
@@ -57,13 +60,15 @@ def dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, ser
     print("Waiting for connection...")
     s.setblocking(False)  # Set the socket to non-blocking
 
-    now = convert_datetime_timezone(datetime.now(), server_tz, 'America/Los_Angeles')
+    now = convert_datetime_timezone(datetime.now(), server_tz, "America/Los_Angeles")
     last_t = now - timedelta(0, 7200)
     last_t_dict = {sensor_ID: last_t for sensor_ID in sensor_IDs}
 
     while listening:
         try:
-            et = convert_datetime_timezone(datetime.now(), server_tz, 'America/Los_Angeles')
+            et = convert_datetime_timezone(
+                datetime.now(), server_tz, "America/Los_Angeles"
+            )
             st = et - timedelta(0, 4500)
             st_str, et_str = st.strftime("%Y-%m-%d %H:%M:%S"), et.strftime(
                 "%Y-%m-%d %H:%M:%S"
@@ -83,24 +88,27 @@ def dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, ser
                     ID_tz = sensors_data[SN].zone
                     if et - last_t_dict[SN] > timedelta(minutes=10):
                         data = get_data(SN, ID_tz, st, et)
-                        export_data(SN, ID_tz, data, last_t_dict, output_path)
-                        if data:
+                        success = export_data(SN, ID_tz, data, last_t_dict, output_path)
+                        if success:
                             # convert last_t back to PST
                             last_t_ID_tz = datetime.strptime(
                                 data[-1]["datetime"], "%Y-%m-%d %H:%M:%S"
                             )
-                            last_t_PST = convert_datetime_timezone(last_t_ID_tz, ID_tz, 'America/Los_Angeles')
+                            last_t_PST = convert_datetime_timezone(
+                                last_t_ID_tz, ID_tz, "America/Los_Angeles"
+                            )
                             last_t_dict[SN] = last_t_PST
-                            log_msg += '--> datafile successfully exported.\n'
+                            log_msg += "--> datafile successfully exported.\n"
                         else:
-                            log_msg += '--> no data found.\n'
+                            print('"data" content is: ', data)
+                            log_msg += "--> datafile export failed.\n"
                     else:
-                        log_msg += '--> skip since sensoralready has data in past 10 minutes.\n'
+                        log_msg += "--> skip since sensor already has data in past 10 minutes.\n"
 
                     # print and write log
                     print(log_msg)
                     logger.error(log_msg)
-                        
+
                 print("Waiting for connection...")
             # Sleep for a short while to ensure that the operations for this minute are not repeated
             time.sleep(1)
@@ -130,17 +138,22 @@ def dataWatcher(external_IP, port_No, output_path, sensor_IDs, sensors_data, ser
                                 f"Search end time is: {et_str}.\n"
                             )
                             data = get_data(SN, ID_tz, st, et)
-                            export_data(SN, ID_tz, data, last_t_dict, output_path)
-                            if data:
+                            success = export_data(
+                                SN, ID_tz, data, last_t_dict, output_path
+                            )
+                            if success:
                                 # convert last_t back to PST
                                 last_t_ID_tz = datetime.strptime(
                                     data[-1]["datetime"], "%Y-%m-%d %H:%M:%S"
                                 )
-                                last_t_PST = convert_datetime_timezone(last_t_ID_tz, ID_tz, 'America/Los_Angeles')
+                                last_t_PST = convert_datetime_timezone(
+                                    last_t_ID_tz, ID_tz, "America/Los_Angeles"
+                                )
                                 last_t_dict[SN] = last_t_PST
-                                log_msg += '--> datafile successfully exported.\n'
+                                log_msg += "--> datafile successfully exported.\n"
                             else:
-                                log_msg += '--> no data found.\n'
+                                print('"data" content is: ', data)
+                                log_msg += "--> datafile export failed.\n"
 
                             # print and write log
                             print(log_msg)
