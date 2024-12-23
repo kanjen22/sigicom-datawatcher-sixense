@@ -69,20 +69,18 @@ def dataWatcher(
             et = convert_datetime_timezone(
                 datetime.now(), server_tz, "America/Los_Angeles"
             )
-            st = et - timedelta(0, 4500)
-            st_str, et_str = st.strftime("%Y-%m-%d %H:%M:%S"), et.strftime(
-                "%Y-%m-%d %H:%M:%S"
-            )
             ################################
             #### On-hour manual trigger ####
             ################################
             if et.minute == 10 and et.second == 0:
                 for SN in sensor_IDs:
+                    # use the older of last_t and 1.5 hours ago
+                    st = min(last_t_dict[SN], et - timedelta(0, 4500))
                     log_msg = (
                         f"\n#### On-hour manual trigger ####"
                         f"\nManual Hourly Search sensor: {str(SN)}"
-                        f"\nSearch start time is: {st_str}."
-                        f"\nSearch end time is: {et_str}."
+                        f"\nSearch start time is: {st.strftime("%Y-%m-%d %H:%M:%S")}."
+                        f"\nSearch end time is: {et.strftime("%Y-%m-%d %H:%M:%S")}."
                     )
                     # get sensor timezone
                     ID_tz = sensors_data[SN].zone
@@ -121,7 +119,7 @@ def dataWatcher(
             print("connection established")
             if addr[0] == "212.13.201.42":
                 with conn:
-                    print(f"Connected at {et_str} by", addr)
+                    print(f"Connected at {et.strftime("%Y-%m-%d %H:%M:%S")} by", addr)
                     msg = conn.recv(1024)
                     data_dict = trans_data(msg)
                     if list(data_dict["data"]["data_types"].keys())[0] == "interval":
@@ -130,12 +128,14 @@ def dataWatcher(
                         if SN in sensor_IDs:
                             # get sensor timezone
                             ID_tz = sensors_data[SN].zone
+                            # use the older of last_t and 1.5 hours ago
+                            st = min(last_t_dict[SN], et - timedelta(0, 4500))
                             log_msg = (
                                 f"\n#### In-hour automatic trigger ####\n"
                                 f"Trigger json: {data_dict}\n"
                                 f"Search sensor: {str(SN)}\n"
-                                f"Search start time is: {st_str}.\n"
-                                f"Search end time is: {et_str}.\n"
+                                f"Search start time is: {st.strftime("%Y-%m-%d %H:%M:%S")}.\n"
+                                f"Search end time is: {et.strftime("%Y-%m-%d %H:%M:%S")}.\n"
                             )
                             data = get_data(SN, ID_tz, st, et)
                             success = export_data(
