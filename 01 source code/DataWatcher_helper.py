@@ -42,7 +42,7 @@ def initialize_logger(log_dir):
 
 
 def dataWatcher(
-    external_IP, port_No, output_path, sensor_IDs, sensors_data, server_tz
+    external_IP, port_No, output_path, sensor_IDs, sensors_data, server_tz, include_freq
 ) -> None:
     # Initialize logger
     log_dir = "./log_file"
@@ -86,7 +86,9 @@ def dataWatcher(
                     ID_tz = sensors_data[SN].zone
                     if et - last_t_dict[SN] > timedelta(minutes=10):
                         data = get_data(SN, ID_tz, st, et)
-                        success = export_data(SN, ID_tz, data, last_t_dict, output_path)
+                        success = export_data(
+                            SN, ID_tz, data, last_t_dict, include_freq, output_path
+                        )
                         if success:
                             # convert last_t back to PST
                             last_t_ID_tz = datetime.strptime(
@@ -139,7 +141,7 @@ def dataWatcher(
                             )
                             data = get_data(SN, ID_tz, st, et)
                             success = export_data(
-                                SN, ID_tz, data, last_t_dict, output_path
+                                SN, ID_tz, data, last_t_dict, output_path, include_freq
                             )
                             if success:
                                 # convert last_t back to PST

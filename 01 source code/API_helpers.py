@@ -174,7 +174,7 @@ def get_battv(SN):
     return batt_v_time, batt_v, batt_l_time, batt_level
 
 
-def export_data(SN, ID_tz, data, last_t_dict, output_path) -> bool:
+def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool:
     try:
         data_ln = []
         for item in data:
@@ -203,7 +203,11 @@ def export_data(SN, ID_tz, data, last_t_dict, output_path) -> bool:
                     + "0\n"
                 )
                 # frequency data
-                if "frequency" in item and item["frequency"] is not None:
+                if (
+                    include_freq
+                    and "frequency" in item
+                    and item["frequency"] is not None
+                ):
                     data_ln.append(
                         str(item["SN"])
                         + "_"
