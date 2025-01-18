@@ -186,6 +186,7 @@ def export_data(SN, ID_tz, data, last_t_dict, output_path) -> bool:
                 item["datetime"], "%Y-%m-%d %H:%M:%S"
             ) > last_t.replace(tzinfo=None):
                 val = item["value"] if "value" in item else item["max"]
+                # V, L, T, R data
                 data_ln.append(
                     str(item["SN"])
                     + "_"
@@ -201,6 +202,25 @@ def export_data(SN, ID_tz, data, last_t_dict, output_path) -> bool:
                     + "\t"
                     + "0\n"
                 )
+                # frequency data
+                if "frequency" in item and item["frequency"] is not None:
+                    data_ln.append(
+                        str(item["SN"])
+                        + "_"
+                        + "inter"
+                        + "_"
+                        + "freq"
+                        + "_"
+                        + item["label"]
+                        + "\t"
+                        + datetime.strptime(
+                            item["datetime"], "%Y-%m-%d %H:%M:%S"
+                        ).strftime("%d/%m/%Y %H:%M:%S")
+                        + "\t"
+                        + item["frequency"]
+                        + "\t"
+                        + "0\n"
+                    )
         batt_v_time, batt_v, batt_l_time, batt_level = get_battv(SN)
         data_ln.append(
             str(SN)
