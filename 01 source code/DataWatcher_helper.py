@@ -141,7 +141,7 @@ def dataWatcher(
                             )
                             data = get_data(SN, ID_tz, st, et)
                             success = export_data(
-                                SN, ID_tz, data, last_t_dict, output_path, include_freq
+                                SN, ID_tz, data, last_t_dict, include_freq, output_path
                             )
                             if success:
                                 # convert last_t back to PST
