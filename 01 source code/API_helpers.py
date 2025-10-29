@@ -226,12 +226,14 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
                         + "0\n"
                     )
         batt_v_time, batt_v, batt_l_time, batt_level = get_battv(SN)
+        batt_v_time = convert_datetime_timezone(datetime.strptime(batt_v_time, "%d/%m/%Y %H:%M:%S"), "America/Los_Angeles", ID_tz)
+        batt_l_time = convert_datetime_timezone(datetime.strptime(batt_l_time, "%d/%m/%Y %H:%M:%S"), "America/Los_Angeles", ID_tz)
         data_ln.append(
             str(SN)
             + "_"
             + "bat_V"
             + "\t"
-            + batt_v_time
+            + batt_v_time.strftime("%d/%m/%Y %H:%M:%S")
             + "\t"
             + str(batt_v)
             + "\t"
@@ -242,7 +244,7 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
             + "_"
             + "bat_level"
             + "\t"
-            + batt_l_time
+            + batt_l_time.strftime("%d/%m/%Y %H:%M:%S")
             + "\t"
             + str(batt_level)
             + "\t"

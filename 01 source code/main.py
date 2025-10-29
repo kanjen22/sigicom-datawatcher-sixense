@@ -278,7 +278,7 @@ if __name__ == "__main__":
                                         continue
                                     elif exp.lower() == "y":
                                         export_data(
-                                            ID, "", data, {}, include_freq, output_path
+                                            ID, sensors_data[ID].zone, data, {}, include_freq, output_path
                                         )
                                     export_hist = False
 
