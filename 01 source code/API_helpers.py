@@ -128,6 +128,7 @@ def get_data(SN, ID_tz, sdt, edt, Type="intervals"):
             data[i]["datetime"] = item["datetime"]
     else:
         data = False
+        
     return data
 
 

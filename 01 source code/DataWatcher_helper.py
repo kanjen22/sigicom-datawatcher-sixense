@@ -90,15 +90,18 @@ def dataWatcher(
                             SN, ID_tz, data, last_t_dict, include_freq, output_path
                         )
                         if success:
-                            # convert last_t back to PST
-                            last_t_ID_tz = datetime.strptime(
-                                data[-1]["datetime"], "%Y-%m-%d %H:%M:%S"
-                            )
-                            last_t_PST = convert_datetime_timezone(
-                                last_t_ID_tz, ID_tz, "America/Los_Angeles"
-                            )
-                            last_t_dict[SN] = last_t_PST
-                            log_msg += "--> datafile successfully exported.\n"
+                            if data:
+                                # convert last_t back to PST
+                                last_t_ID_tz = datetime.strptime(
+                                    data[-1]["datetime"], "%Y-%m-%d %H:%M:%S"
+                                )
+                                last_t_PST = convert_datetime_timezone(
+                                    last_t_ID_tz, ID_tz, "America/Los_Angeles"
+                                )
+                                last_t_dict[SN] = last_t_PST
+                                log_msg += "--> datafile successfully exported with reading data.\n"
+                            else:
+                                log_msg += "--> datafile successfully exported with ONLY battery data..\n"
                         else:
                             print('"data" content is: ', data)
                             log_msg += "--> datafile export failed.\n"
