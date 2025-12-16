@@ -347,19 +347,11 @@ def plotting(sn, ID_tz, start_time, end_time):
 
     ax1.clear()
     lineDict = {}
-    if len(inD["L"]) > 0:
-        (inter_val_R,) = ax1.plot(
-            *zip(*inD["R"]), color="teal", label="intervals_R", alpha=0.7
-        )
-        (inter_val_L,) = ax1.plot(
-            *zip(*inD["L"]), color="purple", label="intervals_L", alpha=0.7
-        )
-        (inter_val_T,) = ax1.plot(
-            *zip(*inD["T"]), color="red", label="intervals_T", alpha=0.7
-        )
-        (inter_val_V,) = ax1.plot(
-            *zip(*inD["V"]), color="blue", label="intervals_V", alpha=0.7
-        )
+    for dir, color in zip(["R", "L", "T", "V"], ["teal", "purple", "red", "blue"]):
+        if len(inD[dir]) > 0:
+            (inter_val,) = ax1.plot(
+                *zip(*inD[dir]), color=color, label=f"intervals_{dir}", alpha=0.7
+            )
     lines = ax1.get_lines()
     lines.extend(ax1.collections)
     for lin in lines:
