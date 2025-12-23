@@ -113,8 +113,8 @@ def dataWatcher(
                     logger.error(log_msg)
 
                 print("Waiting for connection...")
-            # Sleep for a short while to ensure that the operations for this minute are not repeated
-            time.sleep(1)
+                # Sleep for a short while to ensure that the operations for this minute are not repeated
+                time.sleep(1)
 
             ################################
             ### In-hour automatic trigger ##
