@@ -121,8 +121,8 @@ def dataWatcher(
             ################################
             s.listen()
             conn, addr = s.accept()  # continue accepting and checking connection
-            print("connection established")
             if addr[0] == "212.13.201.42":
+                print(f"Connection established for sensor lists from {addr[0]}")
                 with conn:
                     print(f"Connected at {et.strftime("%Y-%m-%d %H:%M:%S")} by", addr)
                     msg = conn.recv(1024)
