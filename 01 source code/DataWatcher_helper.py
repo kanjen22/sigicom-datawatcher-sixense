@@ -163,8 +163,8 @@ def dataWatcher(
                             # print and write log
                             print(log_msg)
                             logger.error(log_msg)
-
-            print("Waiting for connection...")
+                            
+                print("Waiting for connection...")
 
         except Exception as e:
             if not isinstance(e, BlockingIOError):
