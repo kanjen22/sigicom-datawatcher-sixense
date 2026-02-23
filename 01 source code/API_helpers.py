@@ -18,6 +18,8 @@ header = {"Accept": "application/json", "Content-Type": "application/json"}
 def convert_datetime_timezone(dt, tz1, tz2):
     tz1 = pytz.timezone(tz1)
     tz2 = pytz.timezone(tz2)
+    # drop timezone aware
+    dt = dt.replace(tzinfo=None)
     dt = tz1.localize(dt)
     dt = dt.astimezone(tz2)
     return dt
@@ -132,46 +134,33 @@ def get_data(SN, ID_tz, sdt, edt, Type="intervals"):
     return data
 
 
-def get_battv(SN):
+def get_battv(sn):
+    '''
+    return batt_v_time, batt_v, batt_l_time, batt_level in
+    '''
     res = requests.get(
-        "https://soldataus.infralogin.com/api/v1/logger/116586",
+        f"https://soldataus.infralogin.com/api/v1/device/C22/{sn}/status",
         headers=header,
         auth=("user", token),
     )
-    res = requests.get(
-        "https://soldataus.infralogin.com/api/v1/logger",
-        headers=header,
-        auth=("user", token),
-    )
-    data = res.json()
-    for sensor in data:
-        serial = str(sensor["serial"])
-        if serial == SN:
-            if not len(sensor["battery_voltage"]):
-                print("Error from API no battery data")
-                return False
-            else:
-                batt_time_1, batt_v_1 = list(sensor["battery_voltage"][0].items())[-1]
-                if len(sensor["battery_voltage"]) == 2:
-                    batt_time_2, batt_v_2 = list(sensor["battery_voltage"][1].items())[
-                        -1
-                    ]
-                    if int(batt_time_1) >= int(batt_time_2):
-                        batt_v_time = int(batt_time_1)
-                        batt_v = round(batt_v_1, 2)
-                    else:
-                        batt_v_time = int(batt_time_2)
-                        batt_v = round(batt_v_2, 2)
-                else:
-                    batt_v_time, batt_v = int(batt_time_1), round(batt_v_1, 2)
-            batt_v_time = datetime.fromtimestamp(batt_v_time).strftime(
-                "%d/%m/%Y %H:%M:%S"
-            )
+    sensor = res.json()
+    batt_v_time, batt_v, batt_l_time, batt_level = None, None, None, None
+    if sensor["battery_voltage"]:
+        # Extract all (timestamp, voltage) pairs
+        battery_readings = [
+            list(entry.items())[-1] for entry in sensor["battery_voltage"]
+        ]
+        # Find the latest reading by timestamp
+        batt_v_time, batt_voltage = max(
+            battery_readings, key=lambda x: int(x[0])
+        )
+        # Format final outputs
+        batt_v_time = pd.to_datetime(batt_v_time, unit='s', utc=True)   # converts to utc
+        batt_v = round(batt_voltage, 2)
+    if sensor["battery_level"]:
+        batt_l_time, batt_level = list(sensor["battery_level"][0].items())[-1]
+        batt_l_time = pd.to_datetime(batt_l_time, unit='s', utc=True)   # convert to utc
 
-            batt_l_time, batt_level = list(sensor["battery_level"][0].items())[-1]
-            batt_l_time = datetime.fromtimestamp(int(batt_l_time)).strftime(
-                "%d/%m/%Y %H:%M:%S"
-            )
     return batt_v_time, batt_v, batt_l_time, batt_level
 
 
@@ -227,8 +216,8 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
                         + "0\n"
                     )
         batt_v_time, batt_v, batt_l_time, batt_level = get_battv(SN)
-        batt_v_time = convert_datetime_timezone(datetime.strptime(batt_v_time, "%d/%m/%Y %H:%M:%S"), "America/Los_Angeles", ID_tz)
-        batt_l_time = convert_datetime_timezone(datetime.strptime(batt_l_time, "%d/%m/%Y %H:%M:%S"), "America/Los_Angeles", ID_tz)
+        batt_v_time = convert_datetime_timezone(batt_v_time, "UTC", ID_tz)
+        batt_l_time = convert_datetime_timezone(batt_l_time, "UTC", ID_tz)
         data_ln.append(
             str(SN)
             + "_"

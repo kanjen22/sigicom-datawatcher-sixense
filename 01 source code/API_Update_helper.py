@@ -17,8 +17,12 @@ def uploadURL(external_IP, port_No, sensor_IDs) -> None:
         url = project_url
         para_I = {'data_types': {'transient': False, 'interval': True}, 'url': url}
         para_I = json.dumps(para_I)
-        res = requests.post(f'https://soldataus.infralogin.com/api/v1/sensor/{sensor_ID}/data_watcher',
-                            headers=header, data=para_I, auth=(user, token))
+        res = requests.post(
+            f'https://soldataus.infralogin.com/api/v1/sensor/{sensor_ID}/data_watcher',
+            headers=header,
+            data=para_I,
+            auth=(user, token)
+            )
         if res.status_code == 204:
             print('Upload URL successfully!')
         else:
