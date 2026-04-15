@@ -8,12 +8,7 @@ import re
 import pathlib as pt
 import matplotlib.pyplot as plt
 import shutil
-
-# ---------- log in credential ------------
-user = "user"
-token = "7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b"
-header = {"Accept": "application/json", "Content-Type": "application/json"}
-
+from config import USER, TOKEN, HEADER
 
 def convert_datetime_timezone(dt, tz1, tz2):
     tz1 = pytz.timezone(tz1)
@@ -54,8 +49,8 @@ def generate_search_url(SN, start_time, end_time):
     response = requests.post(
         "https://soldataus.infralogin.com/api/v1/sensor/{}/search".format(SN),
         data=data,
-        headers=header,
-        auth=("user", token),
+        headers=HEADER,
+        auth=(USER, TOKEN),
     )
     if response.status_code == 200:
         search_url = response.json()["self_url"]
@@ -68,8 +63,8 @@ def generate_search_url(SN, start_time, end_time):
 def check_search_state(search_url):
     response = requests.get(
         "https://soldataus.infralogin.com" + search_url,
-        headers=header,
-        auth=("user", token),
+        headers=HEADER,
+        auth=(USER, TOKEN),
     )
     state = response.json()["state"]
     return state
@@ -78,8 +73,8 @@ def check_search_state(search_url):
 def search_data(search_url):
     res = requests.get(
         f"https://soldataus.infralogin.com{search_url}/data",
-        headers=header,
-        auth=("user", token),
+        headers=HEADER,
+        auth=(USER, TOKEN),
     )
     data = res.json()
     return data
@@ -140,8 +135,8 @@ def get_battv(sn):
     '''
     res = requests.get(
         f"https://soldataus.infralogin.com/api/v1/device/C22/{sn}/status",
-        headers=header,
-        auth=("user", token),
+        headers=HEADER,
+        auth=(USER, TOKEN),
     )
     sensor = res.json()
     batt_v_time, batt_v, batt_l_time, batt_level = None, None, None, None
@@ -155,11 +150,11 @@ def get_battv(sn):
             battery_readings, key=lambda x: int(x[0])
         )
         # Format final outputs
-        batt_v_time = pd.to_datetime(batt_v_time, unit='s', utc=True)   # converts to utc
+        batt_v_time = pd.to_datetime(int(batt_v_time), unit='s', utc=True)   # converts to utc
         batt_v = round(batt_voltage, 2)
     if sensor["battery_level"]:
         batt_l_time, batt_level = list(sensor["battery_level"][0].items())[-1]
-        batt_l_time = pd.to_datetime(batt_l_time, unit='s', utc=True)   # convert to utc
+        batt_l_time = pd.to_datetime(int(batt_l_time), unit='s', utc=True)   # convert to utc
 
     return batt_v_time, batt_v, batt_l_time, batt_level
 

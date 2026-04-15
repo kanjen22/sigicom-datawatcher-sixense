@@ -15,11 +15,6 @@ import os
 
 listening = True
 
-# ---------- log in credential ------------
-user = "user"
-token = "7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b"
-header = {"Accept": "application/json", "Content-Type": "application/json"}
-
 
 def initialize_logger(log_dir):
     if not os.path.exists(log_dir):

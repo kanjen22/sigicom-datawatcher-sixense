@@ -10,16 +10,11 @@ from read_serial import *
 from sensor_class import Sensor
 from API_helpers import *
 from datetime import datetime
-
+from config import USER, TOKEN, HEADER
 
 class ContinueI(Exception):
     pass
 
-
-# ---------- log in credential ------------
-user = "user"
-token = "7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b"
-header = {"Accept": "application/json", "Content-Type": "application/json"}
 pathToDir = "./" + "\\"  # os.path.dirname(os.path.abspath(__file__)) + '\\'
 file_name = "serial.txt"
 
@@ -40,8 +35,8 @@ if __name__ == "__main__":
     projects_data, sensors_data = {}, {}
     projects = requests.get(
         f"https://soldataus.infralogin.com/api/v1/project",
-        headers=header,
-        auth=(user, token),
+        headers=HEADER,
+        auth=(USER, TOKEN),
     )
     projects = projects.json()
     for project in projects:
@@ -60,8 +55,8 @@ if __name__ == "__main__":
         # sensor
         mps = requests.get(
             f'https://soldataus.infralogin.com{project["measure_point_url"]}',
-            headers=header,
-            auth=(user, token),
+            headers=HEADER,
+            auth=(USER, TOKEN),
         )
         mps = mps.json()
         for mp in mps:

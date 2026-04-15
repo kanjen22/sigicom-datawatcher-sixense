@@ -5,11 +5,7 @@ This is a temporary script file.
 """
 import requests
 import json
-
-# ---------- log in credential ------------
-user = 'user'
-token = '7569:54e8b0f9c2156fcd9e764e4511d7e267df79c37f76e26b06a643eed324f7864b'
-header = {'Accept': 'application/json', 'Content-Type': 'application/json'}
+from config import USER, TOKEN, HEADER
 
 def uploadURL(external_IP, port_No, sensor_IDs) -> None:
     for sensor_ID in sensor_IDs:
@@ -19,9 +15,9 @@ def uploadURL(external_IP, port_No, sensor_IDs) -> None:
         para_I = json.dumps(para_I)
         res = requests.post(
             f'https://soldataus.infralogin.com/api/v1/sensor/{sensor_ID}/data_watcher',
-            headers=header,
+            headers=HEADER,
             data=para_I,
-            auth=(user, token)
+            auth=(USER, TOKEN)
             )
         if res.status_code == 204:
             print('Upload URL successfully!')
