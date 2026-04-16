@@ -102,19 +102,25 @@ def get_data(SN, ID_tz, sdt, edt, Type="intervals"):
     edt: end datetime, datetime object
     Type: data type, str
     """
-    search_url = generate_search_url(SN, sdt, edt)
+    try:
+        search_url = generate_search_url(SN, sdt, edt)
 
-    if search_url:
+        if not search_url:
+                raise ValueError(f"get_data: no valid search URL returned for sensor {SN}. Check time range.")
+        
         for _ in range(100):
             state = check_search_state(search_url)
             print(state)
-            # break loop if finished or aborted
             if state in ["finished", "abort"]:
                 break
             time.sleep(3)
+        else:
+            # for/else in Python: the else block runs if the loop never hit break
+            raise TimeoutError(f"get_data: search never completed for sensor {SN} after 100 attempts")
 
         value = search_data(search_url)
         data = json_to_list(value, Type)
+
         # convert ts from PST to ID_tz
         for i, item in enumerate(data):
             item["datetime"] = convert_datetime_timezone(
@@ -123,11 +129,16 @@ def get_data(SN, ID_tz, sdt, edt, Type="intervals"):
                 ID_tz,
             ).strftime("%Y-%m-%d %H:%M:%S")
             data[i]["datetime"] = item["datetime"]
-    else:
-        data = False
-        
-    return data
+        return data
 
+    except (ValueError, TimeoutError):
+        raise  # already descriptive, just re-raise as-is
+    except requests.exceptions.Timeout as e:
+        raise RuntimeError(f"get_data: API request timed out for sensor {SN}") from e
+    except requests.exceptions.RequestException as e:
+        raise RuntimeError(f"get_data: API request failed for sensor {SN}: {e}") from e
+    except Exception as e:
+        raise RuntimeError(f"get_data: unexpected error for sensor {SN}: {e}") from e
 
 def get_battv(sn):
     '''
@@ -174,32 +185,19 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
                 # V, L, T, R data
                 data_ln.append(
                     str(item["SN"])
-                    + "_"
-                    + "inter"
-                    + "_"
+                    + "_inter_"
                     + item["label"]
                     + "\t"
                     + datetime.strptime(item["datetime"], "%Y-%m-%d %H:%M:%S").strftime(
                         "%d/%m/%Y %H:%M:%S"
                     )
-                    + "\t"
-                    + val
-                    + "\t"
-                    + "0\n"
+                    + "\t" + val + "\t0\n"
                 )
                 # frequency data
-                if (
-                    include_freq
-                    and "frequency" in item
-                    and item["frequency"] is not None
-                ):
+                if include_freq and "frequency" in item and item["frequency"] is not None:
                     data_ln.append(
                         str(item["SN"])
-                        + "_"
-                        + "inter"
-                        + "_"
-                        + "freq"
-                        + "_"
+                        + "_inter_freq_"
                         + item["label"]
                         + "\t"
                         + datetime.strptime(
@@ -207,55 +205,41 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
                         ).strftime("%d/%m/%Y %H:%M:%S")
                         + "\t"
                         + item["frequency"]
-                        + "\t"
-                        + "0\n"
+                        + "\t0\n"
                     )
         batt_v_time, batt_v, batt_l_time, batt_level = get_battv(SN)
         batt_v_time = convert_datetime_timezone(batt_v_time, "UTC", ID_tz)
         batt_l_time = convert_datetime_timezone(batt_l_time, "UTC", ID_tz)
         data_ln.append(
-            str(SN)
-            + "_"
-            + "bat_V"
-            + "\t"
+            str(SN) + "_bat_V\t"
             + batt_v_time.strftime("%d/%m/%Y %H:%M:%S")
-            + "\t"
-            + str(batt_v)
-            + "\t"
-            + "0\n"
+            + "\t" + str(batt_v) + "\t0\n"
         )
         data_ln.append(
-            str(SN)
-            + "_"
-            + "bat_level"
-            + "\t"
+            str(SN) + "_bat_level\t"
             + batt_l_time.strftime("%d/%m/%Y %H:%M:%S")
-            + "\t"
-            + str(batt_level)
-            + "\t"
-            + "0\n"
+            + "\t" + str(batt_level) + "\t0\n"
         )
 
         f_t = datetime.now().strftime("%Y-%m-%dT%H_%M_%S")
         f_name = f"{SN}_{f_t}.txt"
-        f_folder = f"{output_path}\\"  # {SN}\\"
+        f_folder = f"{output_path}\\"
         f_path = f_folder + "tmp\\" + f_name
-        # create tmp folder if not exist
-        pt.Path(f_folder + "tmp\\").mkdir(parents=True, exist_ok=True)
-        # write txt file
+
+        pt.Path(f_folder + "tmp\\").mkdir(parents=True, exist_ok=True)  # create tmp folder if not exist
         with open(f_path, "w") as f:
             f.writelines(data_ln)
         f.close()
-        # move file from tmp folder to export folder
-        moveFile(f_folder + "tmp\\", f_folder, f_name)
-        # delete tmp folder after file move
-        shutil.rmtree(f_folder + "tmp")
-        # successful file export
+        moveFile(f_folder + "tmp\\", f_folder, f_name)  # move file from tmp folder to export folder
+        shutil.rmtree(f_folder + "tmp") # delete tmp folder after file move
         print(f"data is exported to:", f_path)
         return True
+    except FileNotFoundError as e:
+        raise RuntimeError(f"export_data failed for sensor {SN}: output path does not exist") from e
+    except KeyError as e:
+        raise RuntimeError(f"export_data failed for sensor {SN}: unexpected data format, missing key {e}") from e
     except Exception as e:
-        print("error in export_data", e)
-        return False
+        raise RuntimeError(f"export_data failed for sensor {SN}: {e}") from e
 
 
 def moveFile(src_folder, dst_folder, file_name):
