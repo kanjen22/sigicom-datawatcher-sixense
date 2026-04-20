@@ -20,7 +20,7 @@ def convert_datetime_timezone(dt, tz1, tz2):
     return dt
 
 
-def trans_data(data):
+def translate_data(data):
     try:
         data = data.decode("utf-8")
         data = re.findall(r'{\\"rule\S+}}', data)[0]
@@ -28,8 +28,7 @@ def trans_data(data):
         data = json.loads(data)
         return data
     except Exception as e:
-        print(e)
-        print("This is not a valid data message.\n")
+        raise Exception(f"translate_data: This is not a valid data message. {e}") from e
 
 
 def generate_search_url(SN, start_time, end_time):
@@ -55,7 +54,7 @@ def generate_search_url(SN, start_time, end_time):
     if response.status_code == 200:
         search_url = response.json()["self_url"]
     else:
-        print("Error from API no data or invalid time period")
+        print("generate_search_url: Error from API no data or invalid time period")
         search_url = False
     return search_url
 
@@ -110,7 +109,6 @@ def get_data(SN, ID_tz, sdt, edt, Type="intervals"):
         
         for _ in range(100):
             state = check_search_state(search_url)
-            print(state)
             if state in ["finished", "abort"]:
                 break
             time.sleep(3)
@@ -232,7 +230,6 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
         f.close()
         moveFile(f_folder + "tmp\\", f_folder, f_name)  # move file from tmp folder to export folder
         shutil.rmtree(f_folder + "tmp") # delete tmp folder after file move
-        print(f"data is exported to:", f_path)
         return True
     except FileNotFoundError as e:
         raise RuntimeError(f"export_data failed for sensor {SN}: output path does not exist") from e
@@ -247,13 +244,10 @@ def moveFile(src_folder, dst_folder, file_name):
     dst_path = f"{dst_folder}/{file_name}"
     try:
         shutil.move(src_path, dst_path)  # Move the file
-        print(
-            f"File '{file_name}' moved successfully from {src_folder} to {dst_folder}"
-        )
     except FileNotFoundError:
-        print(f"File '{file_name}' not found in {src_folder}")
+        print(f"moveFile: File '{file_name}' not found in {src_folder}")
     except Exception as e:
-        print(f"Error: {e}")
+        print(f"moveFile: Error occurred while moving file '{file_name}': {e}")
 
 
 def listProjects(data) -> None:

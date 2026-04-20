@@ -22,4 +22,4 @@ def uploadURL(external_IP, port_No, sensor_IDs) -> None:
         if res.status_code == 204:
             print('Upload URL successfully!')
         else:
-            raise Exception('Upload URL failed.')
+            raise Exception(f'Upload URL failed for sensor {sensor_ID}. Please check the ID.')

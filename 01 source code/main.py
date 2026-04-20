@@ -15,7 +15,7 @@ from config import USER, TOKEN, HEADER
 class ContinueI(Exception):
     pass
 
-pathToDir = "./" + "\\"  # os.path.dirname(os.path.abspath(__file__)) + '\\'
+pathToDir = ".\\"  # os.path.dirname(os.path.abspath(__file__)) + '\\'
 file_name = "serial.txt"
 
 if __name__ == "__main__":
@@ -176,10 +176,11 @@ if __name__ == "__main__":
                             for sensor_id in sensor_IDs
                             if sensor_id not in sensors_data
                         ]
-                        re_enter = input(
+                        print(
                             f'Invalid sensor No(s) {", ".join(invalid_sensor_ids)} in txt file, '
                             "please hit enter AFTER txt fix."
                         )
+                        break
                 except Exception as e:
                     print(e)
                     continue

@@ -1,11 +1,15 @@
 ####### IP Address, Port No., Output Path#######
 #IP Address: 20.9.82.129
 #Port Number: 30953
-IP Address: 13.89.47.180
+IP Address:  136.226.49.91
 Port Number: 30953
 Output Path: C:\Users\kanjen.liu\Local_Data_Not_Sync\Tool_Devs\Sigicom\Sigicom-DataWatcher\01 source code\output
 Server Timezone: America/Los_Angeles
 Include Frequency: 0
+
+####### Bothell Office #######
+123456
+122822
 
 ####### HRBT #######
 
@@ -16,17 +20,7 @@ Include Frequency: 0
 ####### LA Outfall ######
 
 ####### 508932-Wenatchee Confluence Parkway #######
-117882
-117881
-117746
-109307
-118972
 
 ####### 516237-SR9MarshRoad #######
-122801
 
 #######  523498-Port Gardner #######
-122574
-122575
-122679
-122677
