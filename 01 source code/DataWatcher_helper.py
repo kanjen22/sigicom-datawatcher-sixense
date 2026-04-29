@@ -37,9 +37,16 @@ def initialize_logger(log_dir):
     return logger
 
 
-def dataWatcher(
-    external_IP, port_No, output_path, sensor_IDs, sensors_data, server_tz, include_freq
-) -> None:
+def dataWatcher(config, sensors_data: dict) -> None:
+    # unpack config
+    external_IP = config.external_IP
+    port_No = config.port_No
+    output_path = config.output_path
+    sensor_IDs = config.sensor_IDs
+    server_tz = config.server_tz
+    include_freq = config.include_freq
+
+
     # Initialize logger
     log_dir = "./log_file"
     print(f"Find the output log files in folder: {log_dir}")

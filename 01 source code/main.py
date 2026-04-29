@@ -5,9 +5,8 @@ Created on Thurs Nov 28 18:58:00 2023
 @author: kanjen.liu
 """
 from DataWatcher_helper import *
-from project_class import Project
+from models import Sensor, Project
 from read_serial import *
-from sensor_class import Sensor
 from API_helpers import *
 from datetime import datetime
 from config import USER, TOKEN, HEADER
@@ -137,50 +136,34 @@ if __name__ == "__main__":
         elif item == "2":
             while True:
                 try:
-                    (
-                        external_IP,
-                        port_No,
-                        output_path,
-                        sensor_IDs,
-                        server_tz,
-                        include_freq,
-                    ) = read_serial(pathToDir + file_name)
+                    config = read_serial(pathToDir + file_name)
+
                     # Check if all sensor IDs are valid
-                    if all(sensor_id in sensors_data for sensor_id in sensor_IDs):
-                        print(f'Your external_IP: "{external_IP}"')
-                        print(f'port No.: "{port_No}"')
-                        print(f'server timezone: "{server_tz}"')
-                        re_enter = input(
-                            "Enter [r/R] to reload IP, port, servertimezone AFTER txt fix, [q/Q] to give up, or enter to continue: "
-                        )
-                        if re_enter.lower() == "r":
-                            continue
-                        elif re_enter.lower() == "q":
-                            break
-                        elif re_enter == "":
-                            dataWatcher(
-                                external_IP,
-                                port_No,
-                                output_path,
-                                sensor_IDs,
-                                sensors_data,
-                                server_tz,
-                                include_freq,
-                            )
-                            break
-                        else:
-                            print("Please provide a valid option")
-                    else:
-                        invalid_sensor_ids = [
-                            sensor_id
-                            for sensor_id in sensor_IDs
-                            if sensor_id not in sensors_data
-                        ]
+                    invalid_sensor_ids = [
+                        sid for sid in config.sensor_IDs if sid not in sensors_data
+                    ]
+                    if invalid_sensor_ids:
                         print(
                             f'Invalid sensor No(s) {", ".join(invalid_sensor_ids)} in txt file, '
                             "please hit enter AFTER txt fix."
                         )
                         break
+
+                    print(f'Your external_IP: "{config.external_IP}"')
+                    print(f'Port No.: "{config.port_No}"')
+                    print(f'Server timezone: "{config.server_tz}"')
+                    re_enter = input(
+                        "Enter [r/R] to reload IP, port, servertimezone AFTER txt fix, [q/Q] to give up, or enter to continue: "
+                    )
+                    if re_enter.lower() == "r":
+                        continue
+                    elif re_enter.lower() == "q":
+                        break
+                    elif re_enter == "":
+                        dataWatcher(config, sensors_data)
+                        break
+                    else:
+                        print("Please provide a valid option")
                 except Exception as e:
                     print(e)
                     continue
@@ -233,14 +216,12 @@ if __name__ == "__main__":
                             )
 
                     # get output_path
-                    _, _, output_path, _, _, include_freq = read_serial(
-                        pathToDir + file_name
-                    )
+                    config = read_serial(pathToDir + file_name)
                     # Confirm input
                     print("Sensors list:\n%s" % "\n".join(sensor_IDs))
                     print("Start time:", start_time)
                     print("End time:", end_time)
-                    print("Output path:", output_path)
+                    print("Output path:", config.output_path)
 
                     re_enter = input(
                         "Hit [r/R] to re-enter the provided info, or enter to continue: "
@@ -274,7 +255,7 @@ if __name__ == "__main__":
                                         continue
                                     elif exp.lower() == "y":
                                         export_data(
-                                            ID, sensors_data[ID].zone, data, {}, include_freq, output_path
+                                            ID, sensors_data[ID].zone, data, {}, config.include_freq, config.output_path
                                         )
                                     export_hist = False
 
