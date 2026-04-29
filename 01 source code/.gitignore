@@ -1,0 +1,22 @@
+# Ignore files and directories starting with a dot
+.*
+
+# Ignore the __pycache__ directory
+__pycache__/
+
+# Ignore compiled Python files
+*.pyc
+*.pyo
+
+# Ignore log files
+*.log
+
+# Ignore exe files
+*.exe
+
+# Ignore program output files
+/01 source code/output
+/03 compiled
+
+# ignore compile version files
+/01 source code/compile_version.txt
