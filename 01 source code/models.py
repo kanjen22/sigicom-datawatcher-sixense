@@ -44,5 +44,4 @@ class WatcherConfig:
     port_no: str = None
     output_path: str = None
     sensor_IDs: list = field(default_factory=list)
-    server_tz: str = None
     include_freq: bool = False

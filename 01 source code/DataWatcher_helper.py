@@ -5,59 +5,34 @@ Created on Sat Aug 28 11:33:21 2021
 @author: zhangwei.ning
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 import socket
-from API_helpers import *
-from API_Update_helper import *
+from api_client import upload_url, get_data
+from exporter import export_data
+from utils import convert_datetime_timezone, translate_data
+
+# get logger
 import logging
-from logging.handlers import TimedRotatingFileHandler
-import os
+logger = logging.getLogger("datawatcher")
+
 import select
-
-listening = True
-
-
-def initialize_logger(log_dir):
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
-
-    log_path = os.path.join(log_dir, "error_log.txt")
-    # Set up TimedRotatingFileHandler to create a new file daily
-    handler = TimedRotatingFileHandler(log_path, when="midnight", backupCount=10)
-    handler.setLevel(logging.INFO)
-    formatter = logging.Formatter(
-        "\n%(asctime)s %(levelname)s: %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
-    )
-    handler.setFormatter(formatter)
-
-    logger = logging.getLogger()
-    logger.setLevel(logging.INFO)
-    logger.addHandler(handler)
-
-    return logger
+from config import SERVER_TZ
 
 
 def dataWatcher(config, sensors_data: dict) -> None:
     # unpack config
-    external_IP = config.external_IP
-    port_No = config.port_No
+    external_IP = config.ip_address
+    port_No = config.port_no
     output_path = config.output_path
     sensor_IDs = config.sensor_IDs
-    server_tz = config.server_tz
     include_freq = config.include_freq
 
-
-    # Initialize logger
-    log_dir = "./log_file"
-    print(f"Find the output log files in folder: {log_dir}")
-    logger = initialize_logger(log_dir)
-
     # log start of dataWatcher
-    logger.info("\n#### Automatic dataWatcher function start ####")
+    logger.info("\n#### Automatic data downloading function start ####")
 
     # register webhook URL with API
     try:
-        uploadURL(external_IP, port_No, sensor_IDs)
+        upload_url(external_IP, port_No, sensor_IDs)
     except Exception as e:
         logger.error(f"Failed to upload webhook URL: {e}", exc_info=True)
         print("Failed to register webhook URL. Check your IP and port settings.")
@@ -76,7 +51,7 @@ def dataWatcher(config, sensors_data: dict) -> None:
     s.listen()
 
     # initialize last_t_dict — 2 hours ago in PST as starting point
-    now = convert_datetime_timezone(datetime.now(), server_tz, "America/Los_Angeles")
+    now = convert_datetime_timezone(datetime.now(), SERVER_TZ, "America/Los_Angeles")
     last_hourly_trigger = None
     last_t = now - timedelta(seconds=7200)
     last_t_dict = {sensor_ID: last_t for sensor_ID in sensor_IDs}
@@ -89,7 +64,7 @@ def dataWatcher(config, sensors_data: dict) -> None:
             readable, _, _ = select.select([s], [], [], 1)
 
             et = convert_datetime_timezone(
-                datetime.now(), server_tz, "America/Los_Angeles"
+                datetime.now(), SERVER_TZ, "America/Los_Angeles"
             )
             ################################
             #### On-hour manual trigger ####
@@ -103,10 +78,12 @@ def dataWatcher(config, sensors_data: dict) -> None:
                         # use the older of last_t and 1.5 hours ago
                         st = min(last_t_dict[SN], et - timedelta(seconds=4500))
                         ID_tz = sensors_data[SN].zone
+                        st_display = convert_datetime_timezone(st, "America/Los_Angeles", SERVER_TZ)
+                        et_display = convert_datetime_timezone(et, "America/Los_Angeles", SERVER_TZ)
                         log_msg = (
                             f"\nHourly trigger — sensor: {str(SN)}"
-                            f"\nSearch start: {st.strftime("%Y-%m-%d %H:%M:%S")}."
-                            f"\nSearch end: {et.strftime("%Y-%m-%d %H:%M:%S")}."
+                            f"\nSearch start: {st_display.strftime("%Y-%m-%d %H:%M:%S")}."
+                            f"\nSearch end: {et_display.strftime("%Y-%m-%d %H:%M:%S")}."
                         )
                         # get sensor timezone
                         if et - last_t_dict[SN] <= timedelta(minutes=10):
@@ -138,6 +115,7 @@ def dataWatcher(config, sensors_data: dict) -> None:
             if readable:
                 try:
                     conn, addr = s.accept()
+                    # TODO: replace hardcoded IP with config.allowed_ips when implemented in v2.3.1
                     if addr[0] != "212.13.201.42":
                         # print(f"Ignored connection from unexpected IP: {addr[0]}")
                         conn.close()    # close connection to avoid resource leak
@@ -160,12 +138,14 @@ def dataWatcher(config, sensors_data: dict) -> None:
 
                     ID_tz = sensors_data[SN].zone
                     st = min(last_t_dict[SN], et - timedelta(seconds=4500))  # use the older of last_t and 1.5 hours ago
+                    st_display = convert_datetime_timezone(st, "America/Los_Angeles", SERVER_TZ)
+                    et_display = convert_datetime_timezone(et, "America/Los_Angeles", SERVER_TZ)
                     log_msg = (
                         f"\n#### In-hour automatic trigger ####\n"
                         f"Trigger json: {data_dict}\n"
                         f"Sensor: {str(SN)}\n"
-                        f"Search start: {st.strftime("%Y-%m-%d %H:%M:%S")}.\n"
-                        f"Search end: {et.strftime("%Y-%m-%d %H:%M:%S")}"
+                        f"Search start: {st_display.strftime("%Y-%m-%d %H:%M:%S")} ({SERVER_TZ}).\n"
+                        f"Search end: {et_display.strftime("%Y-%m-%d %H:%M:%S")} ({SERVER_TZ})"
                     )
                     data = get_data(SN, ID_tz, st, et)
                     export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
@@ -187,7 +167,7 @@ def dataWatcher(config, sensors_data: dict) -> None:
                     print("Error handling connection — see log for details")
 
     except KeyboardInterrupt:
-        print("\nDataWatcher stopped. Returning to main menu...")
+        print("\nAutomatic data downloading stopped. Returning to main menu...")
     finally:
         s.close()
-        logger.info("\n#### Automatic dataWatcher function stopped. Socket closed cleanly. ####")
+        logger.info("\n#### Automatic data downloading function stopped. Socket closed cleanly. ####")

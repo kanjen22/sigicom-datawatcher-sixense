@@ -1,10 +1,7 @@
-####### IP Address, Port No., Output Path#######
-#IP Address: 20.9.82.129
-#Port Number: 30953
+####### IP Address, Port No., Output Path #######
 IP Address:  136.226.49.91
 Port Number: 30953
 Output Path: C:\Users\kanjen.liu\Local_Data_Not_Sync\Tool_Devs\Sigicom\Sigicom-DataWatcher\01 source code\output
-Server Timezone: America/Los_Angeles
 Include Frequency: 0
 
 ####### Bothell Office #######

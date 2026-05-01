@@ -18,8 +18,6 @@ def read_serial(file_path):
                     port_no = line.split(":")[1].strip()
                 elif "Output Path" in line:
                     output_path = line.split(":", 1)[1].strip() if ":" in line else None
-                elif "Server Timezone" in line:
-                    server_tz = line.split(":")[1].strip()
                 elif "Include Frequency" in line:
                     include_freq = True if line.split(":")[1].strip() == "1" else False
                 else:
@@ -27,4 +25,10 @@ def read_serial(file_path):
     except Exception as e:
         raise Exception("failed to read serial.txt, error message: " + str(e))
     
-    return WatcherConfig(ip_address, port_no, output_path, sensor_IDs, server_tz, include_freq)
+    return WatcherConfig(
+        ip_address=ip_address,
+        port_no=port_no,
+        output_path=output_path,
+        sensor_IDs=sensor_IDs,
+        include_freq=include_freq,
+        )
