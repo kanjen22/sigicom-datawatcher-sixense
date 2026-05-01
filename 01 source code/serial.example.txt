@@ -1,0 +1,13 @@
+####### IP Address, Port No., Output Path #######
+IP Address:  [YOUR_EXTERNAL_IP_ADDRESS]
+Port Number: [YOUR_SOCKET_PORT_NUMBER]
+Output Path: [YOUR_OUTPUT_PATH]
+Include Frequency: [0/1]
+
+####### [Project_name_1] #######
+[sensor_serial_number_1]
+[sensor_serial_number_2]
+
+####### [Project_name_2] #######
+[sensor_serial_number_3]
+[sensor_serial_number_4]
