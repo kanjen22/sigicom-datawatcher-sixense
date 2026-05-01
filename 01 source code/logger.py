@@ -4,7 +4,6 @@ import os
 
 def setup_logger(logger_name="datawatcher"):
     log_dir = "./log_file"
-    print(f"Find the output log files in folder: {log_dir}")
 
     os.makedirs(log_dir, exist_ok=True)
     log_path = os.path.join(log_dir, "error_log.txt")

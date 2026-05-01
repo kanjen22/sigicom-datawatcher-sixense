@@ -149,13 +149,10 @@ def handle_historical_download(sensors_data, pathToDir, file_name) -> None:
             break
 
         # Confirm input
-        print(f"""
-            Sensors list:\n{'\n'.join(sensor_IDs)}
-            \nStart time: {start_time}
-            \nEnd time: {end_time}
-            \nOutput path: {config.output_path}
-            """
-        )
+        print(f"\nSensors list:{'\n'.join(sensor_IDs)}\n"
+              f"Start time: {start_time}\n"
+              f"End time: {end_time}\n"
+              f"Output path: {config.output_path}\n")
 
         re_enter = input(
             "Hit [r/R] to re-enter the provided info, or hit 'ENTER' to continue: "
