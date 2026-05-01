@@ -10,6 +10,8 @@ __pycache__/
 
 # Ignore log files
 *.log
+log_file
+log_file/*
 
 # Ignore exe files
 *.exe
