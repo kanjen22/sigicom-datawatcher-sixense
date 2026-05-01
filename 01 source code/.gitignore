@@ -15,8 +15,13 @@ __pycache__/
 *.exe
 
 # Ignore program output files
-/01 source code/output
-/03 compiled
+output
 
 # ignore compile version files
-/01 source code/compile_version.txt
+compile_version.txt
+
+# ignore serial.txt
+serial.txt
+
+# ignore .env
+.env
