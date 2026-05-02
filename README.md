@@ -26,6 +26,7 @@ The tool is compiled to a `.exe` and operated via a terminal window on a shared 
   - `matplotlib`
   - `pytz`
   - `python-dotenv`
+  - `tzlocal`
 
 ---
 
@@ -38,9 +39,15 @@ git clone <your-repo-url>
 cd <repo-folder>
 ```
 
-### 2. Create your `.env` file
+### 2. Install dependencies
 
-Create a `.env` file in the project root. This file is excluded from version control and must be created manually on each deployment machine.
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Create your `.env` file
+
+Copy `.env.example` to `.env` and fill in your API credentials. This file is excluded from version control and must be created manually on each deployment machine.
 
 ```
 SIGICOM_USER=user
@@ -49,17 +56,15 @@ SIGICOM_TOKEN=your_api_token_here
 
 Never commit `.env` to git. The `.gitignore` already excludes it.
 
-### 3. Configure `serial.txt`
+### 4. Configure `serial.txt`
 
-`serial.txt` is the main configuration file. Edit it to match your deployment environment before running the tool.
+Copy `serial.example.txt` to `serial.txt` and fill in your deployment settings.
 
 ```
 IP Address: <your server external IP>
 Port Number: <your port>
 Output Path: <full path to output folder>
-Server Timezone: America/Los_Angeles
 Include Frequency: 0
-Allowed IPs: 212.13.201.42
 
 ####### Project Name #######
 123456
@@ -73,14 +78,12 @@ Field descriptions:
 | `IP Address` | External IP of the server running DataWatcher |
 | `Port Number` | Port the socket listener binds to |
 | `Output Path` | Full path where exported data files are saved |
-| `Server Timezone` | Timezone of the machine running the tool (pytz format) |
 | `Include Frequency` | Set to `1` to include frequency data in exports, `0` to exclude |
-| `Allowed IPs` | Comma-separated list of IPs permitted to send webhook connections |
 | Sensor IDs | One sensor serial number per line, grouped by project using `#` comments |
 
-> **Note:** Any changes to `serial.txt` require a tool restart to take effect.
+> **Note:** Server timezone is auto-detected from the machine running the tool. Any changes to `serial.txt` require a tool restart to take effect.
 
-### 4. Run the tool
+### 5. Run the tool
 
 ```bash
 python main.py
@@ -92,7 +95,7 @@ Or run the compiled `.exe` directly from the terminal.
 
 ## Architecture
 
-The diagram below shows how the 8 source files relate to each other, the external Infranet API, and the runtime config files.
+The diagram below shows how the source files relate to each other, the external Infranet API, and the runtime config files.
 
 ![DataWatcher Architecture](assets/architecture.png)
 
@@ -115,17 +118,22 @@ When multiple sensors send notifications at the same time, the OS handles this v
 ## Project Structure
 
 ```
-├── main.py                  # Entry point and main menu
-├── DataWatcher_helper.py    # Socket listener and automatic download loop
-├── API_helpers.py           # API calls, data parsing, export, plotting
-├── API_Update_helper.py     # Registers webhook URL with Sigicom API
-├── read_serial.py           # Parses serial.txt config file
-├── sensor_class.py          # Sensor data model
-├── project_class.py         # Project data model
-├── config.py                # Loads credentials from .env
-├── serial.txt               # User configuration file
-├── .env                     # API credentials (not committed to git)
-├── log_file/                # Rotating daily log files
+├── main.py                  # Entry point and dispatch loop
+├── menu_handlers.py         # Menu handler functions for all 4 options
+├── DataWatcher_helper.py    # Socket listener, select() loop, hourly trigger
+├── api_client.py            # All HTTP requests to Infranet API
+├── exporter.py              # Data file writing with atomic tmp folder pattern
+├── utils.py                 # Timezone conversion, data parsing, plotting
+├── models.py                # Sensor, Project, WatcherConfig data models
+├── read_serial.py           # Parses serial.txt into WatcherConfig
+├── config.py                # Loads credentials from .env, auto-detects SERVER_TZ
+├── logger.py                # Centralized logging configuration
+├── requirements.txt         # Python dependencies
+├── serial.example.txt       # Template for serial.txt (copy and fill in)
+├── .env.example             # Template for .env (copy and fill in)
+├── .gitignore               # Excludes serial.txt, .env, log_file/, output/
+├── CHANGELOG.md             # Full version history
+├── log_file/                # Rotating daily log files (auto-created)
 └── output/                  # Default exported data file location
 ```
 
@@ -170,15 +178,16 @@ Manually enter one or more sensor IDs and a time range. The tool will fetch, plo
 
 ## Logs
 
-Log files are written to `./log_file/error_log.txt` and rotate daily, retaining the last 10 days. All operational events are logged at `INFO` level. Errors include full stack traces for debugging.
+Log files are written to `./log_file/error_log.txt` and rotate daily, retaining the last 10 days. Operational events are logged at `INFO` level. Errors include full stack traces for debugging. Only `ERROR` level messages are printed to the terminal — routine operations are silent in the console.
 
 ---
 
 ## Known Limitations
 
 - Changes to `serial.txt` require a manual restart to take effect.
-- `last_t_dict` (last downloaded timestamp per sensor) is not yet persisted to disk. An unplanned restart will cause up to the configured lookback window of duplicate data on the next download. Full persistence is planned for v2.3.1.
-- `read_serial.py` validation improvements are planned for v2.3.1. Missing fields in `serial.txt` may currently produce unclear error messages.
+- `last_t_dict` (last downloaded timestamp per sensor) is not yet persisted to disk. An unplanned restart will cause duplicate data downloads on the next run. Full persistence is planned for v2.4.0.
+- `read_serial.py` validation improvements are planned for v2.4.0. Missing fields in `serial.txt` may currently produce unclear error messages.
+- Allowed IPs for socket connections are currently hardcoded. Configurable `allowed_ips` field in `serial.txt` is planned for v2.4.0.
 - Load balancer health check pings from internal IPs (`10.151.230.x`) are silently ignored but still establish TCP connections.
 
 ---
