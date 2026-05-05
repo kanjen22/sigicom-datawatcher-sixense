@@ -93,22 +93,22 @@ def search_data(search_url):
     return data
 
 
-def get_data(SN, ID_tz, sdt, edt, Type="intervals"):
+def get_data(SN, ID_tz, sdt_ID_tz, edt_ID_tz, Type="intervals"):
     """
-    return requested data of the given time frame
+    return requested data of the given time frame in ID_tz
 
     SN: serial number, str
-    sdt: start datetime, datetime object (in ID_tz)
-    edt: end datetime, datetime object (in ID_tz)
+    sdt_ID_tz: start datetime, datetime object (in ID_tz)
+    edt_ID_tz: end datetime, datetime object (in ID_tz)
     Type: data type, str
 
-    return data: list of dict, with keys "datetime", "value"/"max", "label", and optionally "frequency"
+    return data: list of dict, with keys "datetime"(in ID_tz), "value"/"max", "label", and optionally "frequency"
     """
     try:
         # convert sdt and edt from ID_tz to PST for API search (INFRANET is in PST)
-        sdt = convert_datetime_timezone(sdt, ID_tz, "America/Los_Angeles")
-        edt = convert_datetime_timezone(edt, ID_tz, "America/Los_Angeles")
-        search_url = generate_search_url(SN, sdt, edt)
+        sdt_PST = convert_datetime_timezone(sdt_ID_tz, ID_tz, "America/Los_Angeles")
+        edt_PST = convert_datetime_timezone(edt_ID_tz, ID_tz, "America/Los_Angeles")
+        search_url = generate_search_url(SN, sdt_PST, edt_PST)
 
         if not search_url:
             raise ValueError(f"get_data: no valid search URL returned for sensor {SN}. Check time range.")

@@ -2,7 +2,28 @@
 
 ---
 
-### v2.3.1 — 2026/04/20 — Low
+### v2.3.2 — 2026/05/04 — Critical
+**Status:** Released
+
+**Changes:**
+- **[Critical Bug Fix]** Fixed incorrect data fetch window in `dataWatcher`. Previously, `st` and `et` were computed in PST and passed directly to `get_data` which expected sensor timezone — causing the search window to be offset by the difference between PST and the sensor's local timezone. For sensors in non-PST timezones this resulted in fetching the wrong time range or missing data entirely. Fixed by explicitly converting `st` and `et` to sensor timezone (`ID_tz`) before passing to `get_data`, and renaming variables to reflect their timezone (e.g. `st_PST`, `st_ID_tz`) to prevent recurrence.
+- **[Bug Fix]** Log messages for search start and end times now display in sensor timezone with explicit timezone label rather than PST. Ensures log timestamps are directly comparable to exported data file contents, which are also in sensor timezone.
+- **[Improvement]** Renamed internal time variables in `DataWatcher_helper.py` to explicitly indicate their timezone (`st_PST`, `et_PST`, `st_ID_tz`, `et_ID_tz`). Eliminates timezone ambiguity in the codebase.
+- **[Improvement]** `export_data` in `exporter.py` now returns the exported filename instead of `True`. Callers can log the exact filename with full context. Last timestamp logic refactored — `last_t_ID_tz` is computed once before the loop rather than redundantly inside it.
+- **[Improvement]** Variable naming and docstrings updated across `api_client.py` and `exporter.py` to explicitly document timezone expectations for all datetime parameters.
+
+**Known Issues:**
+- `last_t_dict` persistence across restarts deferred to v2.4.0. Duplicate data downloads may still occur after an unplanned restart.
+- `read_serial.py` validation improvements deferred to v2.4.0. Missing fields in `serial.txt` may produce unclear error messages.
+- Allowed IPs for socket connections still hardcoded as `212.13.201.42`. Configurable `allowed_ips` field in `serial.txt` deferred to v2.4.0.
+
+**Resolved from v2.3.1:**
+- Incorrect data fetch window for sensors in non-PST timezones — resolved
+- Log messages displaying search window in PST instead of sensor timezone — resolved
+
+---
+
+### v2.3.1 — 2026/05/01 — Low
 **Status:** Pre-Production
 
 **Changes:**

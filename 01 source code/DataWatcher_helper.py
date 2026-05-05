@@ -63,45 +63,46 @@ def dataWatcher(config, sensors_data: dict) -> None:
             # select() waits up to 1 second, but acts immediately if connection is made
             readable, _, _ = select.select([s], [], [], 1)
 
-            et = convert_datetime_timezone(
+            et_PST = convert_datetime_timezone(
                 datetime.now(), SERVER_TZ, "America/Los_Angeles"
             )
             ################################
             #### On-hour manual trigger ####
             ################################
-            current_hour = et.replace(minute=0, second=0, microsecond=0)
-            if et.minute == 10 and last_hourly_trigger != current_hour:
+            current_hour = et_PST.replace(minute=0, second=0, microsecond=0)
+            if et_PST.minute == 10 and last_hourly_trigger != current_hour:
                 last_hourly_trigger = current_hour
-                print("\n#### On-hour manual trigger ####")
                 for SN in sensor_IDs:
                     try:
                         # use the older of last_t and 1.5 hours ago
-                        st = min(last_t_dict[SN], et - timedelta(seconds=4500))
+                        st_PST = min(last_t_dict[SN], et_PST - timedelta(seconds=4500))
                         ID_tz = sensors_data[SN].zone
-                        st_display = convert_datetime_timezone(st, "America/Los_Angeles", SERVER_TZ)
-                        et_display = convert_datetime_timezone(et, "America/Los_Angeles", SERVER_TZ)
+                        st_ID_tz = convert_datetime_timezone(st_PST, "America/Los_Angeles", ID_tz)
+                        et_ID_tz = convert_datetime_timezone(et_PST, "America/Los_Angeles", ID_tz)
                         log_msg = (
-                            f"\nHourly trigger — sensor: {str(SN)}"
-                            f"\nSearch start: {st_display.strftime("%Y-%m-%d %H:%M:%S")}."
-                            f"\nSearch end: {et_display.strftime("%Y-%m-%d %H:%M:%S")}."
+                            f"\n#### On-hour manual trigger ####\n"
+                            f"Hourly trigger — sensor: {str(SN)}\n"
+                            f"Search start: {st_ID_tz.strftime("%Y-%m-%d %H:%M:%S")} ({ID_tz})\n"
+                            f"Search end: {et_ID_tz.strftime("%Y-%m-%d %H:%M:%S")} ({ID_tz})"
                         )
                         # get sensor timezone
-                        if et - last_t_dict[SN] <= timedelta(minutes=10):
+                        if et_PST - last_t_dict[SN] <= timedelta(minutes=10):
                             log_msg += "\n >>> skipped, data already received in past 10 minutes"
                             print(log_msg)
                             logger.info(log_msg)
                             continue
 
-                        data = get_data(SN, ID_tz, st, et)
-                        export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
+                        data = get_data(SN, ID_tz, st_ID_tz, et_ID_tz)  # data in ID_tz timezone
+                        filename = export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
 
                         if data:
                             # convert last_t back to PST
                             last_t_ID_tz = datetime.strptime(data[-1]["datetime"], "%Y-%m-%d %H:%M:%S")
+                            # update last_t_dict in PST
                             last_t_dict[SN] = convert_datetime_timezone(last_t_ID_tz, ID_tz, "America/Los_Angeles")
-                            log_msg += f"\n >>> exported successfully with data to {output_path}"
+                            log_msg += f"\n >>> exported successfully with data to {output_path}/{filename}"
                         else:
-                            log_msg += f"\n >>> exported successfully with battery data only to {output_path}"
+                            log_msg += f"\n >>> exported successfully with battery data only to {output_path}/{filename}"
                         print(log_msg)
                         logger.info(log_msg)
                     except Exception as e:
@@ -137,26 +138,27 @@ def dataWatcher(config, sensors_data: dict) -> None:
                         continue
 
                     ID_tz = sensors_data[SN].zone
-                    st = min(last_t_dict[SN], et - timedelta(seconds=4500))  # use the older of last_t and 1.5 hours ago
-                    st_display = convert_datetime_timezone(st, "America/Los_Angeles", SERVER_TZ)
-                    et_display = convert_datetime_timezone(et, "America/Los_Angeles", SERVER_TZ)
+                    st_PST = min(last_t_dict[SN], et_PST - timedelta(seconds=4500))  # use the older of last_t and 1.5 hours ago
+                    st_ID_tz = convert_datetime_timezone(st_PST, "America/Los_Angeles", ID_tz)
+                    et_ID_tz = convert_datetime_timezone(et_PST, "America/Los_Angeles", ID_tz)
                     log_msg = (
                         f"\n#### In-hour automatic trigger ####\n"
                         f"Trigger json: {data_dict}\n"
                         f"Sensor: {str(SN)}\n"
-                        f"Search start: {st_display.strftime("%Y-%m-%d %H:%M:%S")} ({SERVER_TZ}).\n"
-                        f"Search end: {et_display.strftime("%Y-%m-%d %H:%M:%S")} ({SERVER_TZ})"
+                        f"Search start: {st_ID_tz.strftime("%Y-%m-%d %H:%M:%S")} ({ID_tz}).\n"
+                        f"Search end: {et_ID_tz.strftime("%Y-%m-%d %H:%M:%S")} ({ID_tz})"
                     )
-                    data = get_data(SN, ID_tz, st, et)
-                    export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
+                    data = get_data(SN, ID_tz, st_ID_tz, et_ID_tz)  # data in ID_tz timezone
+                    filename = export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
                     
                     if data:
                         # convert last_t back to PST
                         last_t_ID_tz = datetime.strptime(data[-1]["datetime"], "%Y-%m-%d %H:%M:%S")
+                        # update last_t_dict in PST
                         last_t_dict[SN] = convert_datetime_timezone(last_t_ID_tz, ID_tz, "America/Los_Angeles")
-                        log_msg += f"\n >>> exported successfully with data to {output_path}"
+                        log_msg += f"\n >>> exported successfully with data to {output_path}/{filename}"
                     else:
-                        log_msg += f"\n >>> exported with battery data only to {output_path}"
+                        log_msg += f"\n >>> exported with battery data only to {output_path}/{filename}"
 
                     print(log_msg)
                     logger.info(log_msg)

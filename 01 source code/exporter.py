@@ -21,16 +21,31 @@ def move_file(src_folder, dst_folder, file_name):
     
 
 def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool:
+    """
+    return exported file name if export successful, else raise error.
+    The exported datafile will in ID_tz timezone
+
+    SN: sensor serial number, str
+    ID_tz: sensor timezone, str, e.g. "America/Los_Angeles"
+    data: list of dict, with keys "datetime"(in ID_tz), "value"/"max", "label", and optionally "frequency"
+    last_t_dict: dict of last data timestamp for each sensor in PST, {SN: datetime in PST}
+    include_freq: whether to include frequency data in export, bool
+    output_path: output path, str
+    """
     data_ln = []
     try:
+        last_t_ID_tz = None
+        if last_t_dict:
+            # convert last_t from PST to ID_tz
+            last_t_PST = last_t_dict[str(SN)].replace(tzinfo=None)
+            last_t_ID_tz = convert_datetime_timezone(last_t_PST, "America/Los_Angeles", ID_tz)
+        
+        # interval data
         for item in data:
-            if last_t_dict:
-                # convert last_t from PST to ID_tz
-                last_t = last_t_dict[str(SN)].replace(tzinfo=None)
-                last_t = convert_datetime_timezone(last_t, "America/Los_Angeles", ID_tz)
-            if not last_t_dict or datetime.strptime(
-                item["datetime"], "%Y-%m-%d %H:%M:%S"
-            ) > last_t.replace(tzinfo=None):
+            if (
+                not last_t_dict or
+                datetime.strptime(item["datetime"], "%Y-%m-%d %H:%M:%S") > last_t_ID_tz.replace(tzinfo=None)
+            ):
                 val = item["value"] if "value" in item else item["max"]
                 # V, L, T, R data
                 data_ln.append(
@@ -57,6 +72,8 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
                         + item["frequency"]
                         + "\t0\n"
                     )
+        
+        # battery data
         batt_v_time, batt_v, batt_l_time, batt_level = get_battv(SN)
         batt_v_time = convert_datetime_timezone(batt_v_time, "UTC", ID_tz)
         batt_l_time = convert_datetime_timezone(batt_l_time, "UTC", ID_tz)
@@ -71,8 +88,10 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
             + "\t" + str(batt_level) + "\t0\n"
         )
 
-        last_data_time = datetime.strptime(data[-1]["datetime"], "%Y-%m-%d %H:%M:%S")
-        f_t = last_data_time.strftime("%Y-%m-%dT%H_%M_%S")  # sensor timezone, meaningful
+        # update last_t_ID_tz if we have new data, else use last_t_ID_tz from last_t_dict
+        if data:
+            last_t_ID_tz = datetime.strptime(data[-1]["datetime"], "%Y-%m-%d %H:%M:%S")
+        f_t = last_t_ID_tz.strftime("%Y-%m-%dT%H_%M_%S")  # in ID_tz timezone
         f_name = f"{SN}_{f_t}.txt"
         output_path_tmp = output_path + "\\tmp\\"
 
@@ -85,9 +104,11 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
         move_file(output_path_tmp, output_path, f_name)  # move file from tmp folder to export folder
         shutil.rmtree(output_path_tmp) # delete tmp folder after file move
         print(f"Data exported for sensor {SN}: {output_path}\\{f_name}")
+        return f_name
     except FileNotFoundError as e:
         raise RuntimeError(f"export_data failed for sensor {SN}: output path does not exist") from e
     except KeyError as e:
         raise RuntimeError(f"export_data failed for sensor {SN}: unexpected data format, missing key {e}") from e
     except Exception as e:
         raise RuntimeError(f"export_data failed for sensor {SN}: {e}") from e
+    
