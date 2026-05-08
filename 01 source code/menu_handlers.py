@@ -168,7 +168,7 @@ def handle_historical_download(sensors_data, pathToDir, file_name) -> None:
             # Plot data for each sensor
             for ID in sensor_IDs:
                 ID_tz = sensors_data[ID].zone
-                data_rows = get_data(ID, ID_tz, start_time, end_time, Type="intervals")
+                data_rows = get_data(ID, ID_tz, start_time, end_time, Type="intervals", aggregator=False)
                 plotting(ID, data_rows, start_time, end_time)
                 while True:
                     exp = input("Do you want to export historical data [y/n]? :")

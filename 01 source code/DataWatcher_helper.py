@@ -1,10 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Sat Aug 28 11:33:21 2021
-
-@author: zhangwei.ning
-"""
-
 from datetime import datetime, timedelta
 import socket
 from api_client import upload_url, get_data
@@ -16,8 +9,11 @@ import logging
 logger = logging.getLogger("datawatcher")
 
 import select
-from config import SERVER_TZ
+from config import SIGICOM_IP, SERVER_TZ
 
+# Sigicom API requires search window to be at least 1 hour.
+# We use 1.5 hours as a buffer to avoid edge cases.
+MIN_SEARCH_WINDOW_SECONDS = 4500  # 1.5 hours
 
 def dataWatcher(config, sensors_data: dict) -> None:
     # unpack config
@@ -74,9 +70,9 @@ def dataWatcher(config, sensors_data: dict) -> None:
                 last_hourly_trigger = current_hour
                 for SN in sensor_IDs:
                     try:
-                        # use the older of last_t and 1.5 hours ago
-                        st_PST = min(last_t_dict[SN], et_PST - timedelta(seconds=4500))
                         ID_tz = sensors_data[SN].zone
+                        # ensure search window >= 1.5 hrs to meet Sigicom API minimum requirement of 1 hr
+                        st_PST = min(last_t_dict[SN], et_PST - timedelta(seconds=MIN_SEARCH_WINDOW_SECONDS))
                         st_ID_tz = convert_datetime_timezone(st_PST, "America/Los_Angeles", ID_tz)
                         et_ID_tz = convert_datetime_timezone(et_PST, "America/Los_Angeles", ID_tz)
                         log_msg = (
@@ -92,7 +88,7 @@ def dataWatcher(config, sensors_data: dict) -> None:
                             logger.info(log_msg)
                             continue
 
-                        data = get_data(SN, ID_tz, st_ID_tz, et_ID_tz)  # data in ID_tz timezone
+                        data = get_data(SN, ID_tz, st_ID_tz, et_ID_tz, aggregator=False)  # data in ID_tz timezone
                         filename = export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
 
                         if data:
@@ -117,7 +113,7 @@ def dataWatcher(config, sensors_data: dict) -> None:
                 try:
                     conn, addr = s.accept()
                     # TODO: replace hardcoded IP with config.allowed_ips when implemented in v2.3.1
-                    if addr[0] != "212.13.201.42":
+                    if addr[0] != SIGICOM_IP:
                         # print(f"Ignored connection from unexpected IP: {addr[0]}")
                         conn.close()    # close connection to avoid resource leak
                         continue
@@ -138,7 +134,8 @@ def dataWatcher(config, sensors_data: dict) -> None:
                         continue
 
                     ID_tz = sensors_data[SN].zone
-                    st_PST = min(last_t_dict[SN], et_PST - timedelta(seconds=4500))  # use the older of last_t and 1.5 hours ago
+                    # ensure search window >= 1.5 hrs to meet Sigicom API minimum requirement of 1 hr
+                    st_PST = min(last_t_dict[SN], et_PST - timedelta(seconds=MIN_SEARCH_WINDOW_SECONDS))
                     st_ID_tz = convert_datetime_timezone(st_PST, "America/Los_Angeles", ID_tz)
                     et_ID_tz = convert_datetime_timezone(et_PST, "America/Los_Angeles", ID_tz)
                     log_msg = (
@@ -148,7 +145,7 @@ def dataWatcher(config, sensors_data: dict) -> None:
                         f"Search start: {st_ID_tz.strftime("%Y-%m-%d %H:%M:%S")} ({ID_tz}).\n"
                         f"Search end: {et_ID_tz.strftime("%Y-%m-%d %H:%M:%S")} ({ID_tz})"
                     )
-                    data = get_data(SN, ID_tz, st_ID_tz, et_ID_tz)  # data in ID_tz timezone
+                    data = get_data(SN, ID_tz, st_ID_tz, et_ID_tz, aggregator=False)  # data in ID_tz timezone
                     filename = export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
                     
                     if data:

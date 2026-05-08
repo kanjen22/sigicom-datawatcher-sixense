@@ -45,17 +45,19 @@ def build_projects_sensors_data() -> tuple[dict, dict]:
     return projects_data, sensors_data
 
 
-def generate_search_url(SN, start_time, end_time):
+def generate_search_url(SN, start_time, end_time, aggregator=False):
     """
     Return search_url with SN, start_time, and end_time
 
     SN: serial number, str
     start_time: datetime object
     end_time: datetime object
+    aggregator: whether to aggregate data, bool
     """
     data = {
         "datetime_from": start_time.strftime("%Y-%m-%d %H:%M"),
         "datetime_to": end_time.strftime("%Y-%m-%d %H:%M"),
+        "aggregator": 1 if not aggregator else 0,
     }
     # convert all keys values to string type
     data = json.dumps(data, default=str)
@@ -93,7 +95,7 @@ def search_data(search_url):
     return data
 
 
-def get_data(SN, ID_tz, sdt_ID_tz, edt_ID_tz, Type="intervals"):
+def get_data(SN, ID_tz, sdt_ID_tz, edt_ID_tz, Type="intervals", aggregator=False):
     """
     return requested data of the given time frame in ID_tz
 
@@ -108,7 +110,7 @@ def get_data(SN, ID_tz, sdt_ID_tz, edt_ID_tz, Type="intervals"):
         # convert sdt and edt from ID_tz to PST for API search (INFRANET is in PST)
         sdt_PST = convert_datetime_timezone(sdt_ID_tz, ID_tz, "America/Los_Angeles")
         edt_PST = convert_datetime_timezone(edt_ID_tz, ID_tz, "America/Los_Angeles")
-        search_url = generate_search_url(SN, sdt_PST, edt_PST)
+        search_url = generate_search_url(SN, sdt_PST, edt_PST, aggregator=aggregator)
 
         if not search_url:
             raise ValueError(f"get_data: no valid search URL returned for sensor {SN}. Check time range.")
@@ -179,7 +181,7 @@ def upload_url(external_IP, port_No, sensor_IDs) -> None:
     for sensor_ID in sensor_IDs:
         project_url = f'http://{external_IP}:{port_No}'
         url = project_url
-        para_I = {'data_types': {'transient': False, 'interval': True}, 'url': url}
+        para_I = {'data_types': {'transient': True, 'interval': True}, 'url': url}
         para_I = json.dumps(para_I)
         res = requests.post(
             f'https://soldataus.infralogin.com/api/v1/sensor/{sensor_ID}/data_watcher',
