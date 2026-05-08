@@ -2,6 +2,23 @@
 
 ---
 
+### v2.3.3 — 2026/05/08 — Medium
+**Status:** Released
+
+**Changes:**
+- **[Improvement]** Refactor `SIGICOM_IP` to `config.py` and `.env` files to follow single-source-of-truth principle.
+- **[Bug Fix]** Added boolean input parameter `aggregator` in `get_data`, passed through to the INFRANET API search request body. Previously, the `aggregator` field was omitted from the request entirely, causing INFRANET to aggregate data by default and discard higher-frequency data points. Explicitly sending `aggregator: 1` in the request now disables server-side aggregation. Data files downloaded with v2.3.2 and prior may have lost higher-frequency data as a result.
+
+**Known Issues:**
+- `last_t_dict` persistence across restarts deferred to v2.4.0. Duplicate data downloads may still occur after an unplanned restart.
+- `read_serial.py` validation improvements deferred to v2.4.0. Missing fields in `serial.txt` may produce unclear error messages.
+- Allowed IPs for socket connections still hardcoded as `212.13.201.42`. Configurable `allowed_ips` field in `serial.txt` deferred to v2.4.0.
+
+**Resolved from v2.3.2:**
+- Data fetched from INFRANET API might be automatically aggregated, losing higher frequency data — resolved
+
+---
+
 ### v2.3.2 — 2026/05/04 — Critical
 **Status:** Released
 

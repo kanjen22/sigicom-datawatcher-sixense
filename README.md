@@ -52,6 +52,7 @@ Copy `.env.example` to `.env` and fill in your API credentials. This file is exc
 ```
 SIGICOM_USER=user
 SIGICOM_TOKEN=your_api_token_here
+SIGICOM_IP=sigicom_server_ip_address_listened
 ```
 
 Never commit `.env` to git. The `.gitignore` already excludes it.
@@ -164,8 +165,8 @@ Enter a sensor serial number to see which project it belongs to.
 Reads `serial.txt` and starts the socket listener. The tool will:
 
 - Register your server's webhook URL with the Sigicom API
-- Listen for real-time push notifications from Sigicom when new interval data is available
-- Automatically download and export data files on each notification
+- Listen for real-time push notifications from Sigicom server IP configured in `.env` when new interval data is available
+- Automatically download and export data files containing **non-aggregated** data on each notification
 - Run an hourly fallback download at minute 10 of each hour for any sensor that has not received a push notification recently
 
 Press `Ctrl+C` to stop the watcher and return to the main menu.
@@ -187,7 +188,7 @@ Log files are written to `./log_file/error_log.txt` and rotate daily, retaining 
 - Changes to `serial.txt` require a manual restart to take effect.
 - `last_t_dict` (last downloaded timestamp per sensor) is not yet persisted to disk. An unplanned restart will cause duplicate data downloads on the next run. Full persistence is planned for v2.4.0.
 - `read_serial.py` validation improvements are planned for v2.4.0. Missing fields in `serial.txt` may currently produce unclear error messages.
-- Allowed IPs for socket connections are currently hardcoded. Configurable `allowed_ips` field in `serial.txt` is planned for v2.4.0.
+- The Sigicom server IP for socket filtering is configured via `SIGICOM_IP` in `.env`. Support for multiple allowed IPs via `serial.txt` is planned for v2.4.0.
 - Load balancer health check pings from internal IPs (`10.151.230.x`) are silently ignored but still establish TCP connections.
 
 ---
