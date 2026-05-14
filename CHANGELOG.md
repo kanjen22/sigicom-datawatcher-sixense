@@ -2,6 +2,48 @@
 
 ---
 
+### v2.4.0 — 2026/05/14 — High
+**Status:** Released
+
+**Changes:**
+- **[Critical Bug Fix]** Fixed data file overwrite caused by duplicate push notifications 
+  from Sigicom. When the same sensor triggers two notifications within seconds, the second 
+  export was overwriting the first file with battery-only data, resulting in silent data 
+  loss. Root cause: `export_data` used the last data point timestamp as the filename 
+  regardless of whether new interval data was actually written — so both exports produced 
+  the same filename. Fixed by tracking `intervals_written` count and using current time 
+  in sensor timezone as the filename fallback when no new intervals are written, preventing 
+  collision with the existing good file.
+- **[Bug Fix]** `last_t_dict` is now only updated when interval data was actually written. 
+  Previously it was updated whenever `data` was non-empty, even if all rows were filtered 
+  out by the deduplication logic — causing the next fetch window to incorrectly advance 
+  past data that was never written.
+- **[Bug Fix]** Fixed misleading log message — `exported successfully with data` was 
+  logged even when all interval rows were filtered out and only battery data was written. 
+  Log now accurately reflects whether interval data was written.
+- **[Improvement]** `export_data` now returns `(filename, has_interval_data)` tuple 
+  instead of filename alone, giving callers precise information about what was actually 
+  exported.
+- **[Improvement]** Filename fallback timestamp now uses current time converted to sensor 
+  timezone via `SERVER_TZ` → `ID_tz` conversion, consistent with all other filename 
+  timestamps in the codebase.
+
+**Known Issues:**
+- `last_t_dict` persistence across restarts deferred to v2.5.0. Duplicate data downloads 
+  may still occur after an unplanned restart.
+- `read_serial.py` validation improvements deferred to v2.5.0. Missing fields in 
+  `serial.txt` may produce unclear error messages.
+- Allowed IPs for socket connections still hardcoded as `212.13.201.42`. Configurable 
+  `allowed_ips` field in `serial.txt` deferred to v2.5.0.
+- Duplicate notification cooldown to avoid unnecessary API calls deferred to v2.5.0.
+
+**Resolved from v2.3.3:**
+- Silent data loss from duplicate Sigicom push notifications overwriting good files — resolved
+- Incorrect `last_t_dict` update when no new interval data was written — resolved
+- Misleading log message claiming data export when only battery data was written — resolved
+
+---
+
 ### v2.3.3 — 2026/05/08 — Medium
 **Status:** Released
 
