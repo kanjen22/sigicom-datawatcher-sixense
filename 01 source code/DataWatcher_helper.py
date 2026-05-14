@@ -13,7 +13,7 @@ from config import SIGICOM_IP, SERVER_TZ
 
 # Sigicom API requires search window to be at least 1 hour.
 # We use 1.5 hours as a buffer to avoid edge cases.
-MIN_SEARCH_WINDOW_SECONDS = 4500  # 1.5 hours
+MIN_SEARCH_WINDOW_SECONDS = 4500  # 1.25 hours
 
 def dataWatcher(config, sensors_data: dict) -> None:
     # unpack config
@@ -71,7 +71,7 @@ def dataWatcher(config, sensors_data: dict) -> None:
                 for SN in sensor_IDs:
                     try:
                         ID_tz = sensors_data[SN].zone
-                        # ensure search window >= 1.5 hrs to meet Sigicom API minimum requirement of 1 hr
+                        # ensure search window >= 1.25 hrs to meet Sigicom API minimum requirement of 1 hr
                         st_PST = min(last_t_dict[SN], et_PST - timedelta(seconds=MIN_SEARCH_WINDOW_SECONDS))
                         st_ID_tz = convert_datetime_timezone(st_PST, "America/Los_Angeles", ID_tz)
                         et_ID_tz = convert_datetime_timezone(et_PST, "America/Los_Angeles", ID_tz)
@@ -89,16 +89,16 @@ def dataWatcher(config, sensors_data: dict) -> None:
                             continue
 
                         data = get_data(SN, ID_tz, st_ID_tz, et_ID_tz, aggregator=False)  # data in ID_tz timezone
-                        filename = export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
+                        filename, has_interval_data = export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
 
-                        if data:
+                        if has_interval_data:
                             # convert last_t back to PST
                             last_t_ID_tz = datetime.strptime(data[-1]["datetime"], "%Y-%m-%d %H:%M:%S")
                             # update last_t_dict in PST
                             last_t_dict[SN] = convert_datetime_timezone(last_t_ID_tz, ID_tz, "America/Los_Angeles")
                             log_msg += f"\n >>> exported successfully with data to {output_path}/{filename}"
                         else:
-                            log_msg += f"\n >>> exported successfully with battery data only to {output_path}/{filename}"
+                            log_msg += f"\n >>> exported with battery data only to {output_path}/{filename}"
                         print(log_msg)
                         logger.info(log_msg)
                     except Exception as e:
@@ -134,7 +134,7 @@ def dataWatcher(config, sensors_data: dict) -> None:
                         continue
 
                     ID_tz = sensors_data[SN].zone
-                    # ensure search window >= 1.5 hrs to meet Sigicom API minimum requirement of 1 hr
+                    # ensure search window >= 1.25 hrs to meet Sigicom API minimum requirement of 1 hr
                     st_PST = min(last_t_dict[SN], et_PST - timedelta(seconds=MIN_SEARCH_WINDOW_SECONDS))
                     st_ID_tz = convert_datetime_timezone(st_PST, "America/Los_Angeles", ID_tz)
                     et_ID_tz = convert_datetime_timezone(et_PST, "America/Los_Angeles", ID_tz)
@@ -146,9 +146,9 @@ def dataWatcher(config, sensors_data: dict) -> None:
                         f"Search end: {et_ID_tz.strftime("%Y-%m-%d %H:%M:%S")} ({ID_tz})"
                     )
                     data = get_data(SN, ID_tz, st_ID_tz, et_ID_tz, aggregator=False)  # data in ID_tz timezone
-                    filename = export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
+                    filename, has_interval_data = export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path)
                     
-                    if data:
+                    if has_interval_data:
                         # convert last_t back to PST
                         last_t_ID_tz = datetime.strptime(data[-1]["datetime"], "%Y-%m-%d %H:%M:%S")
                         # update last_t_dict in PST

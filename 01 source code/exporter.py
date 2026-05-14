@@ -9,6 +9,8 @@ from utils import convert_datetime_timezone
 import logging
 logger = logging.getLogger("datawatcher")
 
+from config import SERVER_TZ
+
 def move_file(src_folder, dst_folder, file_name):
     src_path = f"{src_folder}/{file_name}"
     dst_path = f"{dst_folder}/{file_name}"
@@ -31,8 +33,14 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
     last_t_dict: dict of last data timestamp for each sensor in PST, {SN: datetime in PST}
     include_freq: whether to include frequency data in export, bool
     output_path: output path, str
+    
+    returns: (filename, has_interval_data)
+        filename: str, exported filename
+        has_interval_data: bool, True if interval data was written, False if battery data only
+    
     """
     data_ln = []
+    intervals_written = 0
     try:
         last_t_ID_tz = None
         if last_t_dict:
@@ -46,6 +54,7 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
                 not last_t_dict or
                 datetime.strptime(item["datetime"], "%Y-%m-%d %H:%M:%S") > last_t_ID_tz.replace(tzinfo=None)
             ):
+                intervals_written += 1
                 val = item["value"] if "value" in item else item["max"]
                 # V, L, T, R data
                 data_ln.append(
@@ -88,10 +97,20 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
             + "\t" + str(batt_level) + "\t0\n"
         )
 
-        # update last_t_ID_tz if we have new data, else use last_t_ID_tz from last_t_dict
-        if data:
+        # determine filename based on whether interval data was written
+        if intervals_written > 0:
+            # use last data point timestamp — meaningful, matches file content
             last_t_ID_tz = datetime.strptime(data[-1]["datetime"], "%Y-%m-%d %H:%M:%S")
-        f_t = last_t_ID_tz.strftime("%Y-%m-%dT%H_%M_%S")  # in ID_tz timezone
+            f_t = last_t_ID_tz.strftime("%Y-%m-%dT%H_%M_%S")
+        else:
+            # no new interval data — use current time in sensor timezone to avoid filename collision
+            f_t = convert_datetime_timezone(datetime.now(), SERVER_TZ, ID_tz).strftime("%Y-%m-%dT%H_%M_%S")
+
+        # # update last_t_ID_tz if we have new data, else use last_t_ID_tz from last_t_dict
+        # if data:
+        #     last_t_ID_tz = datetime.strptime(data[-1]["datetime"], "%Y-%m-%d %H:%M:%S")    
+        # f_t = last_t_ID_tz.strftime("%Y-%m-%dT%H_%M_%S")  # in ID_tz timezone
+
         f_name = f"{SN}_{f_t}.txt"
         output_path_tmp = output_path + "\\tmp\\"
 
@@ -103,8 +122,10 @@ def export_data(SN, ID_tz, data, last_t_dict, include_freq, output_path) -> bool
             f.writelines(data_ln)
         move_file(output_path_tmp, output_path, f_name)  # move file from tmp folder to export folder
         shutil.rmtree(output_path_tmp) # delete tmp folder after file move
-        print(f"Data exported for sensor {SN}: {output_path}\\{f_name}")
-        return f_name
+        print(f"Data exported for sensor {SN}: {output_path}\\{f_name} ({intervals_written} interval rows written)")
+        
+        return f_name, intervals_written > 0
+    
     except FileNotFoundError as e:
         raise RuntimeError(f"export_data failed for sensor {SN}: output path does not exist") from e
     except KeyError as e:
