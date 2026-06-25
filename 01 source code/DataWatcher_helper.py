@@ -137,7 +137,11 @@ def dataWatcher(config, sensors_data: dict) -> None:
                     # ensure search window >= 1.25 hrs to meet Sigicom API minimum requirement of 1 hr
                     st_PST = min(last_t_dict[SN], et_PST - timedelta(seconds=MIN_SEARCH_WINDOW_SECONDS))
                     st_ID_tz = convert_datetime_timezone(st_PST, "America/Los_Angeles", ID_tz)
-                    et_ID_tz = convert_datetime_timezone(et_PST, "America/Los_Angeles", ID_tz)
+                    # Add 2-min buffer: the webhook fires the instant the threshold is detected,
+                    # potentially before the interval record is indexed by the API. The buffer also
+                    # prevents the minute-precision truncation in generate_search_url from dropping
+                    # the threshold record when et_PST is at the same minute as the event.
+                    et_ID_tz = convert_datetime_timezone(et_PST + timedelta(minutes=2), "America/Los_Angeles", ID_tz)
                     log_msg = (
                         f"\n#### In-hour automatic trigger ####\n"
                         f"Trigger json: {data_dict}\n"
